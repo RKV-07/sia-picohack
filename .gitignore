@@ -1,0 +1,14 @@
+# MkDocs build output
+site/
+.cache/
+# Python
+.venv/
+__pycache__/
+*.pyc
+.env
+# Android / Kotlin
+.gradle/
+build/
+local.properties
+*.iml
+.idea/

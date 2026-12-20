@@ -1,0 +1,15 @@
+name: Docs
+description: Missing, wrong or unclear documentation.
+title: "[Docs] "
+labels: ["type:docs", "area:docs"]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      placeholder: architecture/scene-dsl.md
+  - type: textarea
+    id: change
+    attributes:
+      label: What should change
+    validations: { required: true }

@@ -1,0 +1,35 @@
+name: Bug
+description: Something that worked, or should work, is broken.
+title: "[Bug] "
+labels: ["type:bug", "status:triage"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations: { required: true }
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Include the prompt, the scene.json, or the template id if generation is involved.
+      placeholder: |
+        1. Prompt: "How does recursion work?"
+        2. ...
+    validations: { required: true }
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options: [PICO Emulator, Generation service, CI, Docs site, Other]
+    validations: { required: true }
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / screenshots
+      render: shell

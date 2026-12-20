@@ -1,0 +1,34 @@
+name: Decision (ADR)
+description: Propose an architecture or process decision the whole team should agree on.
+title: "[ADR] "
+labels: ["type:decision", "status:triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Discuss here. Once agreed, the author writes `docs/decisions/NNNN-title.md` from the template and links this issue.
+        Each team member reacts 👍 (agree) or comments with objections before it is accepted.
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: What problem forces a decision now?
+    validations: { required: true }
+  - type: textarea
+    id: options
+    attributes:
+      label: Options considered
+      value: |
+        1. **Option A** — pros / cons
+        2. **Option B** — pros / cons
+    validations: { required: true }
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed decision
+    validations: { required: true }
+  - type: input
+    id: deadline
+    attributes:
+      label: Decide by
+      placeholder: 2026-12-22

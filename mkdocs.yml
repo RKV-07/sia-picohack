@@ -1,0 +1,92 @@
+site_name: Step Inside the Answer
+site_description: Technical documentation for the spatial explainer generator for PICO OS 6
+site_url: https://rkv-07.github.io/sia-picohack/
+repo_url: https://github.com/RKV-07/sia-picohack
+repo_name: RKV-07/sia-picohack
+edit_uri: edit/main/docs/
+copyright: PICO Space Program · Build with AI Competition 2026–27
+
+theme:
+  name: material
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: deep orange
+      toggle: { icon: material/weather-night, name: Dark mode }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: deep orange
+      toggle: { icon: material/weather-sunny, name: Light mode }
+  icon:
+    logo: material/stairs-up
+    repo: fontawesome/brands/github
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.action.edit
+    - content.tabs.link
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc: { permalink: true }
+  - pymdownx.details
+  - pymdownx.highlight: { anchor_linenums: true }
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.tasklist: { custom_checkbox: true }
+  - pymdownx.tabbed: { alternate_style: true }
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+nav:
+  - Home: index.md
+  - Overview:
+      - overview/index.md
+      - The concept: overview/concept.md
+      - User experience: overview/experience.md
+      - Launch domain & templates: overview/scope.md
+      - Hard constraints: overview/constraints.md
+  - Architecture:
+      - architecture/index.md
+      - Scene DSL: architecture/scene-dsl.md
+      - Planner & agentic RAG: architecture/planner.md
+      - Validator & fallbacks: architecture/validator.md
+      - Assets & voice: architecture/assets-voice.md
+      - Scene compiler (client): architecture/compiler.md
+      - Tour Director & export: architecture/tour-export.md
+  - Decisions:
+      - decisions/index.md
+      - "ADR-0001: Constrained scene DSL": decisions/0001-constrained-scene-dsl.md
+      - "ADR-0002: Python generation service": decisions/0002-python-generation-service.md
+      - ADR template: decisions/template.md
+  - Project:
+      - project/index.md
+      - Build plan: project/plan.md
+      - Risks & mitigations: project/risks.md
+      - Demo & submission: project/submission.md
+  - Team:
+      - team/index.md
+      - Working with issues: team/workflow.md
+      - Writing docs: team/writing-docs.md

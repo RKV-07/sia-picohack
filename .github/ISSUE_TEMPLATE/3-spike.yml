@@ -1,0 +1,26 @@
+name: Spike / research
+description: Time-boxed investigation that ends in a written answer, not production code.
+title: "[Spike] "
+labels: ["type:spike", "status:triage"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question to answer
+      placeholder: Can frames of the spatial scene be captured on the emulator for export?
+    validations: { required: true }
+  - type: input
+    id: timebox
+    attributes:
+      label: Time box
+      placeholder: 1 day
+    validations: { required: true }
+  - type: textarea
+    id: options
+    attributes:
+      label: Options to evaluate
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Outcome (fill in when closing)
+      description: Findings + recommendation. If it leads to a decision, open a Decision issue.
