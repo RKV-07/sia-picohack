@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rkv-07.github.io/sia-picohack/schema/scene-dsl-v0.schema.json",
+  "title": "Step Inside the Answer — Scene DSL v0",
+  "description": "Shared contract between the Python generation service and the Kotlin PICO client. Per-template anchor, required_anchors, max_stations, and tour_paths rules live in templates/<template_id>/manifest.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["dsl_version", "template", "concept", "stations", "tour"],
+  "properties": {
+    "dsl_version": {
+      "type": "string",
+      "const": "0",
+      "description": "DSL major version. Clients reject unknown major versions."
+    },
+    "template": {
+      "type": "string",
+      "enum": [
+        "stack_tower",
+        "halving_hall",
+        "split_merge_plaza",
+        "room_network",
+        "locker_wall",
+        "stepping_stones",
+        "branching_garden",
+        "growth_valley"
+      ],
+      "description": "One of the 8 curated CS & Algorithms launch templates."
+    },
+    "concept": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "description": "Human-readable title shown on the route-map panel and video title card."
+    },
+    "stations": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "description": "Ordered route of loci (stations). Anchor existence, uniqueness, and required anchors are enforced per template manifest.",
+      "items": {
+        "$ref": "#/$defs/station"
+      }
+    },
+    "tour": {
+      "$ref": "#/$defs/tour"
+    }
+  },
+  "$defs": {
+    "station": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["anchor", "label", "say"],
+      "properties": {
+        "anchor": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "Anchor ID defined by the selected template manifest. Must be unique within a scene."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Short label shown on gaze and in captions (<= 40 characters)."
+        },
+        "say": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Plain-English narration line sent to TTS and captions (<= 25 words; enforced by the validator, no markdown or code fences)."
+        },
+        "prop": {
+          "type": "string",
+          "pattern": "^(tripo|lib):[a-z0-9][a-z0-9_-]*$",
+          "description": "Optional decorative prop reference: tripo:<slug> (generated) or lib:<slug> (built-in). Props are decoration, never meaning."
+        }
+      }
+    },
+    "tour": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seconds", "path"],
+      "properties": {
+        "seconds": {
+          "type": "integer",
+          "const": 30,
+          "description": "Tour export duration in seconds. Fixed at 30 in DSL v0."
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "Camera path ID defined by the selected template manifest."
+        }
+      }
+    }
+  }
+}

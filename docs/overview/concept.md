@@ -22,6 +22,9 @@ explanation, not decoration.
 | Hash table | **Locker Wall** | A key hashes to a locker number. A collision hangs on a chain under the same door. |
 | BFS | **Room Network** | Rooms light up ring by ring from where you stand. |
 
+Four more templates cover merge sort, linked lists, BSTs, and Big-O growth — see all 8 in the
+[Template catalog](templates.md).
+
 ## The share loop
 
 One tap exports a **30-second, auto-directed tour video** (9:16, burned-in captions, narration). The

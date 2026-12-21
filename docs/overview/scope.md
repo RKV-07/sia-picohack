@@ -6,18 +6,19 @@ and their correctness can be checked, which suits a validator and judges who kno
 
 ## The 8 templates
 
-| Concept family | Template id | Template | Spatial metaphor |
+| Concept family | Template | Target week | Spatial metaphor |
 |---|---|---|---|
-| Recursion & the call stack | `stack_tower` | Stack Tower | Each call is a floor you climb; base case is the roof; returns carry values back down. |
-| Binary search | `halving_hall` | Halving Hall | A corridor of sorted doors; every comparison dims the half you no longer need. |
-| Merge sort | `split_merge_plaza` | Split & Merge Plaza | Blocks split onto ever-smaller platforms, then merge back in order. |
-| Graph search (BFS / DFS) | `room_network` | Room Network | Rooms light up ring by ring (BFS) or one deep corridor at a time (DFS). |
-| Hash tables | `locker_wall` | Locker Wall | Keys hash to lockers; collisions hang on a chain beneath the same door. |
-| Linked lists & pointers | `stepping_stones` | Stepping Stones | Nodes are stones, pointers are bridges; insertion re-routes one bridge. |
-| Binary search trees | `branching_garden` | Branching Garden | Walk down paths, turning left or right at each node to find a key. |
-| Big-O growth | `growth_valley` | Growth Valley | Complexity curves as terrain; the path steepens as *n* grows. |
+| Recursion & the call stack | `stack_tower` · Stack Tower | W2 | Each call is a floor you climb; base case is the roof; returns carry values back down. |
+| Binary search | `halving_hall` · Halving Hall | W2 | A corridor of sorted doors; every comparison dims the half you no longer need. |
+| Graph search (BFS / DFS) | `room_network` · Room Network | W2 | Rooms light up ring by ring (BFS) or one deep corridor at a time (DFS). |
+| Merge sort | `split_merge_plaza` · Split & Merge Plaza | W6 | Blocks split onto ever-smaller platforms, then merge back in order. |
+| Hash tables | `locker_wall` · Locker Wall | W6 | Keys hash to lockers; collisions hang on a chain beneath the same door. |
+| Linked lists & pointers | `stepping_stones` · Stepping Stones | W6 | Nodes are stones, pointers are bridges; insertion re-routes one bridge. |
+| Binary search trees | `branching_garden` · Branching Garden | W6 | Walk down paths, turning left or right at each node to find a key. |
+| Big-O growth | `growth_valley` · Growth Valley | W6 | Complexity curves as terrain; the path steepens as *n* grows. |
 
-W2 hand-authors **Stack Tower, Halving Hall and Room Network**; the other five land in W6.
+For exact anchor lists, `required_anchors`, tour paths, exemplars, and status, see the
+[Template catalog](templates.md) (generated from `templates/*/manifest.json`).
 
 ## Reliability targets (verify by Jan 26)
 
@@ -30,3 +31,5 @@ W2 hand-authors **Stack Tower, Halving Hall and Room Network**; the other five l
 
 !!! info "Roadmap, not scope"
     Cell biology, personal finance and astrophysics are post-competition. Each needs its own template pack.
+
+**Previous:** [User experience](experience.md) · **Next:** [Template catalog](templates.md)

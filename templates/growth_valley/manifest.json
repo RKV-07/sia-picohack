@@ -1,0 +1,18 @@
+{
+  "id": "growth_valley",
+  "title": "Growth Valley",
+  "concept_family": "Big-O growth",
+  "metaphor": "Complexity curves appear as rising terrain across a valley, letting you feel how steeply runtime climbs as input size n grows.",
+  "anchors": ["trailhead_o1", "ridge_ologn", "plain_on", "hill_onlogn", "cliff_on2", "overlook"],
+  "required_anchors": ["trailhead_o1", "overlook"],
+  "tour_paths": ["valley_ascent"],
+  "max_stations": 6,
+  "default_exemplar": "big_o_comparison.json",
+  "status": "scaffold",
+  "target_week": "W6",
+  "suggested_props": [
+    { "slug": "lib:slope_post", "description": "Trail marker showing the Big-O class label" },
+    { "slug": "tripo:stone_cairn", "description": "Stacked cairn visualizing step count growth" }
+  ],
+  "fallback_keywords": ["big o", "big-o", "time complexity", "asymptotic", "complexity", "quadratic", "logarithmic", "linear", "growth rate"]
+}

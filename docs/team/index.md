@@ -22,3 +22,5 @@ These need a review from **both sides** before merging:
 - `schema/` and [Scene DSL](../architecture/scene-dsl.md): service ↔ client
 - Template manifests: templates ↔ validator ↔ compiler
 - The `POST /scenes` response envelope: service ↔ client
+
+**Previous:** [Demo & submission](../project/submission.md) · **Next:** [Getting started](getting-started.md) · [Working with issues](workflow.md)

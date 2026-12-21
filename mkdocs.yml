@@ -26,8 +26,10 @@ theme:
     - navigation.tabs
     - navigation.sections
     - navigation.indexes
+    - navigation.path
     - navigation.top
     - navigation.footer
+    - toc.follow
     - search.suggest
     - search.highlight
     - content.code.copy
@@ -67,6 +69,7 @@ nav:
       - The concept: overview/concept.md
       - User experience: overview/experience.md
       - Launch domain & templates: overview/scope.md
+      - Template catalog: overview/templates.md
       - Hard constraints: overview/constraints.md
   - Architecture:
       - architecture/index.md
@@ -88,5 +91,12 @@ nav:
       - Demo & submission: project/submission.md
   - Team:
       - team/index.md
+      - Getting started: team/getting-started.md
       - Working with issues: team/workflow.md
       - Writing docs: team/writing-docs.md
+      - Doc templates:
+          - templates/index.md
+          - Architecture page: templates/architecture-page.md
+          - Scene template doc: templates/scene-template-doc.md
+          - Spike note: templates/spike-note.md
+          - Feature guide: templates/feature-guide.md

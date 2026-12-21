@@ -1,0 +1,19 @@
+{
+  "id": "stack_tower",
+  "title": "Stack Tower",
+  "concept_family": "Recursion & the call stack",
+  "metaphor": "Each recursive call adds a floor you climb; the base case sits on the roof, and return values travel back down.",
+  "anchors": ["floor_1", "floor_2", "floor_3", "floor_4", "floor_5", "roof"],
+  "required_anchors": ["roof"],
+  "tour_paths": ["ascend_then_descend"],
+  "max_stations": 6,
+  "default_exemplar": "factorial_4.json",
+  "status": "scaffold",
+  "target_week": "W2",
+  "suggested_props": [
+    { "slug": "tripo:brass_elevator", "description": "Vintage brass lift representing a stack frame push" },
+    { "slug": "lib:number_crate", "description": "Simple numbered cube showing a paused local value" },
+    { "slug": "lib:beacon_bell", "description": "Roof bell marking the base case where calls stop" }
+  ],
+  "fallback_keywords": ["recursion", "recursive", "call stack", "stack frame", "factorial", "base case", "unwind", "fibonacci"]
+}

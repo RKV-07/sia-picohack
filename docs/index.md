@@ -55,14 +55,20 @@ you can walk through, and share it as a 30-second captioned tour video with one 
 | **Launch domain** | CS & Algorithms, 8 curated templates |
 | **Output** | Walkable scene of ≤ 6 stations + 30 s, 9:16 captioned tour MP4 |
 | **Frontier models** | LLM scene planning · Tripo 3D props · TTS narration |
+| **Templates** | [Browse all 8 templates](overview/templates.md) |
+| **For judges** | [Judging rubric, storyboard & submission](project/submission.md) |
 
 ## Quick start for contributors
 
 ```bash
 git clone git@github.com:RKV-07/sia-picohack.git && cd sia-picohack
-python -m venv .venv && source .venv/bin/activate
+pytest -v service/tests   # offline checks (stdlib only; no API keys needed)
+
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-docs.txt
-mkdocs serve          # live preview at http://127.0.0.1:8000
+mkdocs serve              # live preview at http://127.0.0.1:8000
 ```
 
-Every push to `main` rebuilds and redeploys this site automatically.
+See [Getting started](team/getting-started.md) for the optional FastAPI service and Draft 2020-12
+schema checks, or `AGENTS.md` at the repo root for AI-agent guidelines. Every push to `main`
+rebuilds and redeploys this site automatically.

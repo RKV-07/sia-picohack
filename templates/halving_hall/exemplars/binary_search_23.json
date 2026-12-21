@@ -1,0 +1,35 @@
+{
+  "dsl_version": "0",
+  "template": "halving_hall",
+  "concept": "Binary Search for 23",
+  "stations": [
+    {
+      "anchor": "entry",
+      "label": "Start: 7 sorted doors",
+      "prop": "lib:sorted_sign",
+      "say": "Binary search requires sorted order. We look for twenty-three across seven doors numbered two through thirty-five."
+    },
+    {
+      "anchor": "mid_1",
+      "label": "Check middle: 16 < 23",
+      "prop": "tripo:lantern_gate",
+      "say": "We open the middle door, sixteen. Since twenty-three is larger, the entire left half dims away immediately."
+    },
+    {
+      "anchor": "mid_2",
+      "label": "Next middle: 29 > 23",
+      "prop": "tripo:lantern_gate",
+      "say": "Only three doors remain. Checking twenty-nine eliminates the right side because twenty-three must sit to its left."
+    },
+    {
+      "anchor": "target_door",
+      "label": "Found door 23",
+      "prop": "lib:key_tag",
+      "say": "One comparison remains and reveals twenty-three. Halving each step finds any target in logarithmic time."
+    }
+  ],
+  "tour": {
+    "seconds": 30,
+    "path": "corridor_narrow_in"
+  }
+}

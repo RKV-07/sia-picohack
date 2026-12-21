@@ -1,0 +1,19 @@
+{
+  "id": "branching_garden",
+  "title": "Branching Garden",
+  "concept_family": "Binary search trees",
+  "metaphor": "Walk garden paths from the root gate, turning left for smaller keys and right for larger keys until you find your target.",
+  "anchors": ["root_gate", "left_branch", "right_branch", "left_leaf", "right_leaf", "found_bench"],
+  "required_anchors": ["root_gate"],
+  "tour_paths": ["root_to_leaf_search"],
+  "max_stations": 6,
+  "default_exemplar": "bst_search_17.json",
+  "status": "scaffold",
+  "target_week": "W6",
+  "suggested_props": [
+    { "slug": "tripo:garden_arch", "description": "Root gate announcing the BST ordering rule" },
+    { "slug": "lib:direction_sign", "description": "Fork sign showing left-less and right-greater" },
+    { "slug": "lib:bench_marker", "description": "Rest bench marking the located node" }
+  ],
+  "fallback_keywords": ["bst", "binary search tree", "binary tree", "tree traversal", "root", "leaf", "inorder", "balanced tree"]
+}

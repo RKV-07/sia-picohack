@@ -1,0 +1,19 @@
+{
+  "id": "locker_wall",
+  "title": "Locker Wall",
+  "concept_family": "Hash tables",
+  "metaphor": "A hash function sends each key straight to a numbered locker; collisions hang on a chain beneath the same door.",
+  "anchors": ["hash_desk", "locker_a", "locker_b", "chain_1", "chain_2", "lookup_slot"],
+  "required_anchors": ["hash_desk"],
+  "tour_paths": ["hash_and_chain"],
+  "max_stations": 6,
+  "default_exemplar": "hash_collision_chain.json",
+  "status": "scaffold",
+  "target_week": "W6",
+  "suggested_props": [
+    { "slug": "lib:hash_stamp", "description": "Stamp turning a string key into a locker index" },
+    { "slug": "tripo:brass_locker", "description": "Numbered locker door representing a hash bucket" },
+    { "slug": "lib:chain_tag", "description": "Linked tag hanging below a colliding bucket" }
+  ],
+  "fallback_keywords": ["hash table", "hash map", "hashmap", "dictionary", "hash function", "collision", "chaining", "bucket", "o(1)"]
+}
