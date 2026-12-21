@@ -10,4 +10,6 @@
 | **Spatial Mesh / Spatial ML** don't run on the emulator. | :green_circle: Low | Designed out: every input is text, a photo, or a file. | |
 | **Scope creep** in 47 days. | :yellow_circle: Medium | Scope freeze Jan 19; final week is video, submission and fixes only. | |
 
-Fill in **Owner** with a GitHub handle. Each open risk should have a tracking issue.
+Fill in **Owner** with a GitHub handle from [Team](../team/index.md). Each open risk should have a tracking issue.
+
+**Previous:** [Build plan](plan.md) · **Next:** [Demo & submission](submission.md)

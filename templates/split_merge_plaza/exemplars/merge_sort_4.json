@@ -1,0 +1,41 @@
+{
+  "dsl_version": "0",
+  "template": "split_merge_plaza",
+  "concept": "Merge Sort: [38, 27, 43, 3]",
+  "stations": [
+    {
+      "anchor": "full_array",
+      "label": "Unsorted: [38, 27, 43, 3]",
+      "prop": "lib:array_blocks",
+      "say": "Merge sort starts with four unsorted blocks and repeatedly divides the row into two equal halves."
+    },
+    {
+      "anchor": "split_left",
+      "label": "Left half: [38, 27]",
+      "prop": "lib:array_blocks",
+      "say": "The left platform receives thirty-eight and twenty-seven, splitting again until each block stands alone."
+    },
+    {
+      "anchor": "base_singles",
+      "label": "Single blocks are sorted",
+      "prop": "lib:array_blocks",
+      "say": "A list of length one is already sorted by definition, giving the merge phase a clean base."
+    },
+    {
+      "anchor": "merge_pairs",
+      "label": "Merge: [27, 38] and [3, 43]",
+      "prop": "tripo:balance_scale",
+      "say": "Comparing the front block of each half zips them back into two sorted pairs in linear time."
+    },
+    {
+      "anchor": "sorted_plaza",
+      "label": "Sorted: [3, 27, 38, 43]",
+      "prop": "lib:array_blocks",
+      "say": "One final merge yields the fully sorted plaza, taking n log n work in every case."
+    }
+  ],
+  "tour": {
+    "seconds": 30,
+    "path": "split_down_merge_up"
+  }
+}

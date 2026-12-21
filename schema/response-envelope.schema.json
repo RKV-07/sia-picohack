@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rkv-07.github.io/sia-picohack/schema/response-envelope.schema.json",
+  "title": "Step Inside the Answer — POST /scenes Response Envelope",
+  "description": "Contract returned by the Python generation service to the Kotlin PICO client.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["scene", "assets", "source", "trace_id"],
+  "properties": {
+    "scene": {
+      "$ref": "scene-dsl-v0.schema.json",
+      "description": "Validated Scene DSL v0 document."
+    },
+    "assets": {
+      "type": "object",
+      "description": "Resolved asset URIs keyed by prop reference (tripo:<slug>, lib:<slug>) or station audio index (audio:0 .. audio:5).",
+      "propertyNames": {
+        "pattern": "^((tripo|lib):[a-z0-9][a-z0-9_-]*|audio:[0-5])$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "source": {
+      "type": "string",
+      "enum": ["generated", "repaired", "fallback"],
+      "description": "Whether the returned scene passed validation on first attempt, after one repair retry, or via curated fallback."
+    },
+    "trace_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Unique identifier for correlating client requests, logs, and telemetry."
+    },
+    "template_title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "description": "Convenience display title from the template manifest."
+    },
+    "validation_errors": {
+      "type": "array",
+      "description": "Validation issues encountered before repair/fallback (useful for debugging and telemetry).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "path", "message"],
+        "properties": {
+          "code": { "type": "string", "minLength": 1 },
+          "path": { "type": "string", "minLength": 1 },
+          "message": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Non-fatal warnings (for example fallback reason or non-ASCII text notices)."
+    }
+  }
+}

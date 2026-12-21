@@ -1,0 +1,47 @@
+{
+  "dsl_version": "0",
+  "template": "growth_valley",
+  "concept": "Big-O Growth Rates",
+  "stations": [
+    {
+      "anchor": "trailhead_o1",
+      "label": "O(1): flat constant path",
+      "prop": "lib:slope_post",
+      "say": "Constant time stays flat no matter how huge n becomes, like indexing an array slot directly."
+    },
+    {
+      "anchor": "ridge_ologn",
+      "label": "O(log n): gentle ridge",
+      "prop": "lib:slope_post",
+      "say": "Logarithmic work barely rises because each step halves the remaining problem size, as in binary search."
+    },
+    {
+      "anchor": "plain_on",
+      "label": "O(n): steady linear climb",
+      "prop": "tripo:stone_cairn",
+      "say": "Linear time climbs at a steady pace: double the input size and you double the total steps."
+    },
+    {
+      "anchor": "hill_onlogn",
+      "label": "O(n log n): rising hill",
+      "prop": "tripo:stone_cairn",
+      "say": "Fast sorting algorithms like merge sort climb slightly steeper than linear while staying practical at scale."
+    },
+    {
+      "anchor": "cliff_on2",
+      "label": "O(n^2): vertical cliff",
+      "prop": "tripo:stone_cairn",
+      "say": "Nested loops over all pairs turn into a cliff. Ten times more input means one hundred times more work."
+    },
+    {
+      "anchor": "overlook",
+      "label": "Shape matters at large n",
+      "prop": "lib:slope_post",
+      "say": "Big-O ignores constant factors and compares how steep each curve becomes when input grows very large."
+    }
+  ],
+  "tour": {
+    "seconds": 30,
+    "path": "valley_ascent"
+  }
+}

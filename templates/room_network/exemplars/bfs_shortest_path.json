@@ -1,0 +1,41 @@
+{
+  "dsl_version": "0",
+  "template": "room_network",
+  "concept": "BFS Shortest Path",
+  "stations": [
+    {
+      "anchor": "start_room",
+      "label": "Start: enqueue room A",
+      "prop": "lib:queue_tray",
+      "say": "Breadth-first search begins at room A, places it in a queue, and marks it visited immediately."
+    },
+    {
+      "anchor": "ring_1_a",
+      "label": "Ring 1: visit room B",
+      "prop": "tripo:compass_pedestal",
+      "say": "We dequeue A and step into neighbor B, one hop away. Every unvisited neighbor enters the queue."
+    },
+    {
+      "anchor": "ring_1_b",
+      "label": "Ring 1: visit room C",
+      "prop": "tripo:compass_pedestal",
+      "say": "Before going deeper, we finish ring one by lighting room C so every one-hop room completes together."
+    },
+    {
+      "anchor": "ring_2_a",
+      "label": "Ring 2: explore room D",
+      "prop": "lib:queue_tray",
+      "say": "Now the queue serves rooms two hops out, expanding outward like ripples across connected rooms."
+    },
+    {
+      "anchor": "goal_room",
+      "label": "Goal reached in 2 hops",
+      "prop": "lib:finish_flag",
+      "say": "The first time BFS reaches the goal room, it guarantees the fewest hops in an unweighted graph."
+    }
+  ],
+  "tour": {
+    "seconds": 30,
+    "path": "bfs_rings"
+  }
+}

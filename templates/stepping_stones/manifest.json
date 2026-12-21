@@ -1,0 +1,19 @@
+{
+  "id": "stepping_stones",
+  "title": "Stepping Stones",
+  "concept_family": "Linked lists & pointers",
+  "metaphor": "Nodes are stepping stones linked by pointer bridges; inserting a new stone only reroutes one bridge instead of shifting everything.",
+  "anchors": ["head_stone", "node_1", "node_2", "new_stone", "node_3", "tail_null"],
+  "required_anchors": ["head_stone", "tail_null"],
+  "tour_paths": ["head_to_tail_walk"],
+  "max_stations": 6,
+  "default_exemplar": "linked_list_insert.json",
+  "status": "scaffold",
+  "target_week": "W6",
+  "suggested_props": [
+    { "slug": "lib:head_marker", "description": "Post pointing to the first node in the list" },
+    { "slug": "tripo:stone_bridge", "description": "Bridge representing a next-node pointer" },
+    { "slug": "lib:null_post", "description": "End marker showing the null terminator" }
+  ],
+  "fallback_keywords": ["linked list", "pointer", "node", "head", "tail", "next", "null", "insert node", "reference"]
+}

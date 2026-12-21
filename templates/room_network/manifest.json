@@ -1,0 +1,19 @@
+{
+  "id": "room_network",
+  "title": "Room Network",
+  "concept_family": "Graph search (BFS / DFS)",
+  "metaphor": "Connected rooms light up ring by ring for breadth-first search, or down one deep corridor at a time for depth-first search.",
+  "anchors": ["start_room", "ring_1_a", "ring_1_b", "ring_2_a", "ring_2_b", "goal_room"],
+  "required_anchors": ["start_room", "goal_room"],
+  "tour_paths": ["bfs_rings", "dfs_corridor"],
+  "max_stations": 6,
+  "default_exemplar": "bfs_shortest_path.json",
+  "status": "scaffold",
+  "target_week": "W2",
+  "suggested_props": [
+    { "slug": "lib:queue_tray", "description": "FIFO tray holding rooms waiting to be explored" },
+    { "slug": "tripo:compass_pedestal", "description": "Pedestal marking visited nodes along the graph frontier" },
+    { "slug": "lib:finish_flag", "description": "Flag placed in the target room when reached" }
+  ],
+  "fallback_keywords": ["bfs", "dfs", "breadth first", "depth first", "graph", "shortest path", "queue", "traversal", "neighbors"]
+}
