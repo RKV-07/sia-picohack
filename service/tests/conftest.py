@@ -1,32 +1,24 @@
-"""Shared fixtures and import path setup so tests run offline from repo root or service/."""
-
-from __future__ import annotations
-
-import sys
+import json
 from pathlib import Path
 
 import pytest
 
-SERVICE_ROOT = Path(__file__).resolve().parents[1]
-REPO_ROOT = SERVICE_ROOT.parent
-
-if str(SERVICE_ROOT) not in sys.path:
-    sys.path.insert(0, str(SERVICE_ROOT))
-
-from sia_service.templates import TemplateRegistry  # noqa: E402
-from sia_service.validator import SceneValidator  # noqa: E402
+ROOT = Path(__file__).resolve().parents[2]
 
 
 @pytest.fixture(scope="session")
-def repo_root() -> Path:
-    return REPO_ROOT
+def schema():
+    return json.loads((ROOT / "schema" / "scene.schema.json").read_text(encoding="utf-8"))
 
 
 @pytest.fixture(scope="session")
-def registry(repo_root: Path) -> TemplateRegistry:
-    return TemplateRegistry(repo_root / "templates")
+def manifest():
+    return json.loads(
+        (ROOT / "schema" / "templates" / "stack_tower.manifest.json").read_text(encoding="utf-8")
+    )
 
 
-@pytest.fixture(scope="session")
-def validator(registry: TemplateRegistry, repo_root: Path) -> SceneValidator:
-    return SceneValidator(registry=registry, schema_dir=repo_root / "schema")
+@pytest.fixture()
+def scene():
+    path = ROOT / "fixtures" / "stack_tower.recursion_fact4.json"
+    return json.loads(path.read_text(encoding="utf-8"))

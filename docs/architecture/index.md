@@ -69,14 +69,3 @@ Fast
 
 Directable
 :   Every template defines its own camera path, which is what makes the 30-second export automatic.
-
-## Repository modules
-
-| Path | Covers |
-|---|---|
-| `schema/` | Shared Draft 2020-12 JSON Schemas (`scene-dsl-v0`, `template-manifest`, `response-envelope`) |
-| `templates/` | All 8 CS & Algorithms `manifest.json` files and curated `exemplars/*.json` |
-| `service/` | Python 3.11 generation service (stages 1–4); stdlib core + optional FastAPI / `jsonschema` |
-| `client/` | Contract placeholder awaiting the PICO CLI Native Kotlin project (stages 5–8) |
-
-**Previous:** [Hard constraints](../overview/constraints.md) · **Next:** [Scene DSL](scene-dsl.md)

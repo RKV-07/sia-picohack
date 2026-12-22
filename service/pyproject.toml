@@ -5,28 +5,20 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "sia-service"
 version = "0.1.0"
-description = "Generation service (stages 1-4) for Step Inside the Answer."
+description = "Step Inside the Answer: scene generation service (Issue #1: serves the Stack Tower fixture)"
 readme = "README.md"
-requires-python = ">=3.11"
-# Core models, registry, validator, caches, and orchestrator use Python stdlib only.
-dependencies = []
+requires-python = ">=3.10"
+dependencies = [
+  "fastapi>=0.110",
+  "uvicorn>=0.27",
+  "jsonschema>=4.18",
+]
 
 [project.optional-dependencies]
-api = ["fastapi>=0.115,<1", "uvicorn>=0.30,<1"]
-schema = ["jsonschema>=4.22,<5"]
-dev = ["pytest>=8,<9", "ruff>=0.6,<1", "jsonschema>=4.22,<5", "httpx>=0.27,<1"]
+dev = ["pytest>=8", "httpx>=0.27"]
 
 [tool.setuptools.packages.find]
-where = ["."]
-include = ["sia_service*"]
+where = ["src"]
 
 [tool.pytest.ini_options]
-pythonpath = ["."]
 testpaths = ["tests"]
-
-[tool.ruff]
-line-length = 100
-target-version = "py311"
-
-[tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B"]

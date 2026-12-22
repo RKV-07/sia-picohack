@@ -16,5 +16,3 @@ We record significant decisions as short **ADRs** (Architecture Decision Records
 |---|---|---|
 | [0001](0001-constrained-scene-dsl.md) | Constrained scene DSL instead of LLM-generated code | Accepted |
 | [0002](0002-python-generation-service.md) | Python generation service + thin Kotlin client | Proposed |
-
-**Previous:** [Tour Director & export](../architecture/tour-export.md) · **Next:** [Project](../project/index.md)

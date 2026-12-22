@@ -2,13 +2,6 @@
 
 Stages 1–2. Turns a prompt (text, photo of notes, or file) into a scene-DSL document.
 
-**Runs in:** `service/` · **Owner:** `area:planner`, `area:rag` · **Code:** `service/sia_service/planner.py`, `orchestrator.py`
-
-!!! info "Current scaffold"
-    `KnowledgeBase` and `PlannerLLM` protocols are defined alongside offline baselines
-    (`RegistryKnowledgeBase` and `StubPlanner`), which route by `manifest.fallback_keywords` and
-    return curated exemplars until a frontier LLM provider is wired in W3.
-
 ## Responsibilities
 
 1. **Normalize input.** Text as-is; photos and files → extracted text (LLM vision / document parsing).
@@ -55,5 +48,3 @@ Kept small and curated: retrieval quality beats corpus size in one domain.
 - [ ] Model choice and provider (claim credits via app.picospaceprogram.com).
 - [ ] Vector store: in-process (e.g. a local index file) vs hosted. In-process keeps the demo offline-friendly.
 - [ ] Budget: max agent steps / latency cap before we fall back (target total generate time 30–60 s).
-
-**Previous:** [Scene DSL](scene-dsl.md) · **Next:** [Validator & fallbacks](validator.md)
