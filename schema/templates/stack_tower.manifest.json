@@ -1,0 +1,25 @@
+{
+  "id": "stack_tower",
+  "name": "Stack Tower",
+  "dsl_version": "0",
+  "metaphor": "Each call is a floor you climb; the base case is the roof; returns carry values back down.",
+  "anchors": ["floor_1", "floor_2", "floor_3", "floor_4", "floor_5", "roof"],
+  "required_anchors": ["roof"],
+  "tour_paths": ["ascend_then_descend"],
+  "max_stations": 6,
+  "anchor_definitions": {
+    "floor_1": { "order": 1, "kind": "floor", "position": [0.0, 0.0, 0.0], "size": [0.6, 0.35, 0.6] },
+    "floor_2": { "order": 2, "kind": "floor", "position": [0.0, 0.4, 0.0], "size": [0.6, 0.35, 0.6] },
+    "floor_3": { "order": 3, "kind": "floor", "position": [0.0, 0.8, 0.0], "size": [0.6, 0.35, 0.6] },
+    "floor_4": { "order": 4, "kind": "floor", "position": [0.0, 1.2, 0.0], "size": [0.6, 0.35, 0.6] },
+    "floor_5": { "order": 5, "kind": "floor", "position": [0.0, 1.6, 0.0], "size": [0.6, 0.35, 0.6] },
+    "roof":    { "order": 6, "kind": "roof",  "position": [0.0, 2.0, 0.0], "size": [0.7, 0.1, 0.7] }
+  },
+  "tour_path_definitions": {
+    "ascend_then_descend": {
+      "description": "Camera climbs through the stations in scene order, then returns down.",
+      "order": "stations_ascending_then_descending"
+    }
+  },
+  "units": "meters, tower-local space, y up; position is the centre of the component"
+}

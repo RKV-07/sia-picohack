@@ -5,9 +5,6 @@ site/
 .venv/
 __pycache__/
 *.pyc
-.pytest_cache/
-.ruff_cache/
-*.egg-info/
 .env
 # Android / Kotlin
 .gradle/
@@ -15,3 +12,5 @@ build/
 local.properties
 *.iml
 .idea/
+.pytest_cache/
+*.egg-info/

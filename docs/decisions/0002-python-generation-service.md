@@ -15,8 +15,7 @@ Stages 1–4 (planner, RAG, validator, assets, voice) run in a **Python service*
 (`POST /scenes`) returning the [response envelope](../architecture/scene-dsl.md#response-envelope-service-client).
 The Kotlin app handles compile, render, interaction, tour and export, and caches scenes locally.
 
-The JSON Schemas live in `schema/` and the template manifests/exemplars live in `templates/` at
-the repo root, read by both `service/` and `client/`.
+The JSON Schema and template manifests live in a shared `/schema` folder read by both sides.
 
 ## Consequences
 

@@ -14,13 +14,9 @@ mkdocs build --strict   # same check CI runs
 
 ## Adding a page
 
-1. Pick a blueprint from [Doc templates](../templates/index.md) (or the [ADR template](../decisions/template.md) for decisions).
-2. Create `docs/<section>/<page>.md`.
-3. Add it to `nav:` in `mkdocs.yml` (otherwise `--strict` will warn and fail).
-4. Link pages inside `docs/` with relative paths: `[Scene DSL](../architecture/scene-dsl.md)`.
-5. For files outside `docs/` (such as `schema/`, `templates/`, or `AGENTS.md`), use inline code paths or full GitHub URLs — never relative Markdown links escaping `docs/`, which fail `mkdocs build --strict`.
-
-For the full documentation outline, page-by-page responsibilities, and rules for AI agents, see `AGENTS.md` at the repository root.
+1. Create `docs/<section>/<page>.md`.
+2. Add it to `nav:` in `mkdocs.yml` (otherwise `--strict` will warn and fail).
+3. Link with relative paths: `[Scene DSL](../architecture/scene-dsl.md)`.
 
 ## Useful syntax
 

@@ -7,27 +7,38 @@ PICO Space Program · Build with AI Competition 2026–27 · Track A (Android / 
 
 - **Docs:** https://rkv-07.github.io/sia-picohack/
 - **Proposal:** [Step-Inside-the-Answer_Proposal.pdf](Step-Inside-the-Answer_Proposal.pdf)
-- **Agent & docs guide:** [AGENTS.md](AGENTS.md) ([CLAUDE.md](CLAUDE.md) points here)
 - **How we work:** every change starts as an issue. See [Working with issues](docs/team/workflow.md).
 
-## Repository layout
-
-| Path | Purpose |
-|---|---|
-| `schema/` | Shared JSON Schema Draft 2020-12 contracts (DSL v0, template manifest, response envelope) |
-| `templates/` | All 8 CS & Algorithms template manifests and curated exemplar scenes |
-| `service/` | Python 3.11 generation service (stages 1–4); stdlib core + optional FastAPI / `jsonschema` |
-| `client/` | Contract placeholder for the Native Kotlin / PICO Spatial SDK app (stages 5–8) |
-| `docs/` | MkDocs Material documentation site (includes `docs/templates/` authoring blueprints) |
-| `AGENTS.md` | Canonical rules, repo map, and documentation crafting outline for agents and contributors |
-
-## Quick checks locally
+## Docs locally
 
 ```bash
-# Offline tests (schemas, 8 templates, validator mutations, orchestrator, docs nav/links)
-pytest -v service/tests
-
-# Docs preview
 pip install -r requirements-docs.txt
 mkdocs serve
 ```
+
+## Repository layout
+
+```
+schema/
+  scene.schema.json                  DSL v0 as JSON Schema (shared by both sides)
+  templates/stack_tower.manifest.json  anchors, required anchors, tour paths, max stations, layout
+fixtures/
+  stack_tower.recursion_fact4.json   gold scene: the single source of truth for Python and Kotlin
+service/                             Python FastAPI service: see service/README.md
+app/                                 Kotlin PICO app (Spatial SDK 6.3.4 + SpatialUI): see app/README.md (written, not yet built/run)
+docs/                                documentation site (MkDocs)
+```
+
+## Run the service (Issue #1)
+
+```bash
+cd service && python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]" && pytest
+uvicorn sia_service.main:app --port 8000
+curl -X POST localhost:8000/scenes     # envelope with source "fallback"
+```
+
+`POST /scenes` loads `fixtures/stack_tower.recursion_fact4.json` (validated against the schema and
+manifest) and wraps it in the response envelope. The app bundles the same fixture as an asset, so it
+runs without the backend. It renders the tower and steps through the stations with a caption panel (label + `say`).
+See [app/README.md](app/README.md) for what was verified and [app/PICO_SDK_NOTES.md](app/PICO_SDK_NOTES.md) for SDK facts.

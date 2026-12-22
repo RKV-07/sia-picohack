@@ -68,7 +68,6 @@ to see the week at a glance.
 
 Agents (Claude Code, etc.) work well against issues because acceptance criteria are explicit:
 
-- Read `AGENTS.md` (and `CLAUDE.md`, which delegates to it) for repository rules, hard constraints, and the documentation outline.
 - Paste or link the issue as the agent's task: `gh issue view 42`.
 - The agent works on the issue's branch and opens the PR. A **human** reviews and merges.
 - Note agent-generated code in the PR description. It helps the Devpost "how it was built" write-up.

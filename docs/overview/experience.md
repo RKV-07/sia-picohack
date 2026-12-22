@@ -26,5 +26,3 @@ flowchart LR
 | **Hand & eye input** | Gaze to inspect a prop and reveal its label; pinch to advance, replay, or open station details. |
 | **Scale** | The same scene works as a tabletop diorama (overview) and at full scale (step inside). |
 | **Passthrough** | The diorama is placed in your room first, so the move into full immersion feels gentle and anchored. |
-
-**Previous:** [The concept](concept.md) · **Next:** [Launch domain & templates](scope.md) · [Architecture](../architecture/index.md)

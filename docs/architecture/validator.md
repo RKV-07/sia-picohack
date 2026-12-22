@@ -2,8 +2,6 @@
 
 Stage 3. Guarantees the target **100 % of prompts end in a walkable scene**.
 
-**Runs in:** `service/` · **Owner:** `area:validator` · **Code:** `service/sia_service/validator.py`, `orchestrator.py`
-
 ```mermaid
 flowchart LR
   IN[Planner output] --> S{JSON schema OK?}
@@ -18,22 +16,17 @@ flowchart LR
 
 ## Checks
 
-**Schema / structure** (aligned with `schema/scene-dsl-v0.schema.json`; full Draft 2020-12 check
-also available via `validate_with_jsonschema()` when the optional `jsonschema` extra is installed):
+**Schema:** types, required fields, enums (`template`, `tour.path`).
 
-- no unknown top-level, station, or tour fields (`additionalProperties: false`)
-- `dsl_version == "0"`, known `template` ID, `concept` 1–80 chars, strict integer `tour.seconds == 30`
-- response envelope checked via `validate_envelope()` before returning from the orchestrator
-
-**Template rules** (from `templates/<id>/manifest.json`):
+**Template rules** (from the template manifest):
 
 - 1 ≤ stations ≤ `max_stations` (≤ 6)
-- every `anchor` exists in the template and is unique; all `required_anchors` present
-- `tour.path` is listed in `manifest.tour_paths`
-- `label` 1–40 chars, `prop` matches `^(tripo|lib):[a-z0-9][a-z0-9_-]*$`
+- every `anchor` exists in the template and is unique; `required_anchors` present
+- `label` ≤ 40 chars, `say` ≤ 25 words
+- `prop` refers to a known prefix (`tripo:` / `lib:`)
 
-**Content checks:** non-empty `say`, ≤ 25 words, no markdown code fences or list/heading markers
-in `say`, non-ASCII English sanity warnings.
+**Content checks (proposed, cheap):** no empty strings, no code fences or markdown in `say`,
+English only.
 
 ## Repair
 
@@ -48,11 +41,6 @@ so fallback also works **offline**.
 
 ## Testing
 
-Run offline with `pytest -v service/tests`:
-
-- Golden tests (`service/tests/test_templates_golden.py`): every manifest & exemplar validates; schema enums match `templates/` directories.
-- Mutation tests (`service/tests/test_validator_mutations.py`): 25 rule-violation cases each assert the expected error code.
-- Orchestrator tests (`service/tests/test_orchestrator.py`): happy path, single repair retry, double-failure fallback, out-of-domain fallback.
-- Soak test (W6): run a prompt set through the full pipeline; report generated / repaired / fallback rates.
-
-**Previous:** [Planner & agentic RAG](planner.md) · **Next:** [Assets & voice](assets-voice.md)
+- Golden tests: every exemplar must validate.
+- Mutation tests: break each rule and assert the right error.
+- Soak test (W6): run a prompt set through the full pipeline; report the generated / repaired / fallback rates.

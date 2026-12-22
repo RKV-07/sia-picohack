@@ -13,16 +13,13 @@ issue belongs to one.
 | **W6** | Jan 20 – 26 | Curate & polish | All 8 templates · curated showcase library · sound design · visual pass · reliability soak test |
 | **W7** | Jan 27 – Feb 1 | Ship | Demo video · APK release · README + testing instructions · **submit on Devpost by Jan 31** |
 
-## This week (W1 · as of Dec 21)
+## This week (W1)
 
 - [ ] Run the PICO setup prompt (picospaceprogram.com/setup/native-kotlin.md); confirm host support
 - [ ] Pass the solar system smoke test in the PICO Emulator; keep the evidence folder
-- [ ] One-day spike: can frames of the spatial scene be captured? Choose plan A or B (record with [Spike note template](../templates/spike-note.md))
-- [ ] Freeze DSL v0 for CS & Algorithms (`schema/` + all 8 `templates/` + offline `service/` scaffold ready for review) and hand-author Stack Tower end to end
+- [ ] One-day spike: can frames of the spatial scene be captured? Choose plan A or B
+- [ ] Write DSL v0 for CS & Algorithms; hand-author Stack Tower end to end
 - [ ] Claim frontier-model and Tripo credits through app.picospaceprogram.com
-- [ ] Choose and add a repo `LICENSE` file
 
 !!! danger "After scope freeze (Jan 19)"
     Only `type:bug` issues and P0/P1 polish are accepted. Anything new gets label `P2` and waits for the roadmap.
-
-**Previous:** [Project](index.md) · **Next:** [Risks & mitigations](risks.md)
