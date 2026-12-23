@@ -1,12 +1,22 @@
+"""API tests with a fake LLM injected: no network, no API keys."""
+import copy
 import json
 
 import pytest
 from fastapi.testclient import TestClient
 
+import sia_service.main as main
 from sia_service.main import app
-from sia_service.scenes import build_envelope
+from sia_service.providers.llm import FakeLLM, LLMError
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def _reset_provider():
+    yield
+    main.set_llm_provider(None)
+    main._llm_configured = False
 
 
 def test_health():
@@ -15,35 +25,65 @@ def test_health():
     assert r.json() == {"status": "ok"}
 
 
-@pytest.mark.parametrize("kwargs", [{}, {"json": {"prompt": "explain recursion"}}])
-def test_post_scenes_envelope(kwargs, scene):
-    r = client.post("/scenes", **kwargs)
+def test_post_scenes_envelope_with_no_llm(fixtures):
+    main.set_llm_provider(None)
+    r = client.post("/scenes", json={"prompt": "explain recursion"})
     assert r.status_code == 200
     body = r.json()
     assert set(body) == {"scene", "assets", "source", "trace_id"}
     assert body["source"] == "fallback"
     assert body["assets"] == {}
-    assert isinstance(body["trace_id"], str) and body["trace_id"]
-    assert body["scene"] == scene  # same file as the Kotlin app bundles
+    assert body["scene"] == fixtures["stack_tower"]
 
 
-def test_post_scenes_returns_four_stations_in_order():
-    stations = client.post("/scenes").json()["scene"]["stations"]
-    assert [s["anchor"] for s in stations] == ["floor_1", "floor_2", "floor_3", "roof"]
+def test_post_scenes_generated_with_fake_llm(fixtures):
+    main.set_llm_provider(
+        FakeLLM([{"template": "stack_tower"}, copy.deepcopy(fixtures["stack_tower"])])
+    )
+    r = client.post("/scenes", json={"prompt": "How does recursion work?"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["source"] == "generated"
+    assert body["scene"]["template"] == "stack_tower"
+    assert body["scene"]["concept"]
+    assert body["assets"] == {}
+    assert body["trace_id"]
+
+
+def test_post_scenes_repaired_with_fake_llm(fixtures):
+    bad = copy.deepcopy(fixtures["stack_tower"])
+    bad["stations"][0]["label"] = "x" * 41
+    main.set_llm_provider(
+        FakeLLM([{"template": "stack_tower"}, bad, copy.deepcopy(fixtures["stack_tower"])])
+    )
+    r = client.post("/scenes", json={"prompt": "How does recursion work?"})
+    assert r.status_code == 200
+    assert r.json()["source"] == "repaired"
+
+
+def test_post_scenes_falls_back_on_llm_error(fixtures):
+    main.set_llm_provider(FakeLLM([{"template": "stack_tower"}, LLMError("down")]))
+    r = client.post("/scenes", json={"prompt": "How does recursion work?"})
+    assert r.status_code == 200
+    assert r.json()["source"] == "fallback"
+    assert r.json()["scene"]["template"] == "stack_tower"
+
+
+def test_post_scenes_body_is_optional():
+    main.set_llm_provider(None)
+    r = client.post("/scenes")
+    assert r.status_code == 200
+    assert r.json()["source"] == "fallback"
 
 
 def test_trace_ids_are_unique():
+    main.set_llm_provider(None)
     ids = {client.post("/scenes").json()["trace_id"] for _ in range(3)}
     assert len(ids) == 3
 
 
-def test_envelope_does_not_alias_scene(scene):
-    env = build_envelope(scene)
-    env["scene"]["concept"] = "changed"
-    assert scene["concept"] != "changed"
-
-
 def test_missing_fixture_gives_500(monkeypatch, tmp_path):
+    main.set_llm_provider(None)
     monkeypatch.setenv("SIA_REPO_ROOT", str(tmp_path))
     r = client.post("/scenes")
     assert r.status_code == 500
@@ -51,6 +91,7 @@ def test_missing_fixture_gives_500(monkeypatch, tmp_path):
 
 
 def test_invalid_fixture_gives_500(monkeypatch, tmp_path, scene):
+    main.set_llm_provider(None)
     (tmp_path / "schema" / "templates").mkdir(parents=True)
     (tmp_path / "fixtures").mkdir()
     root = __import__("pathlib").Path(__file__).resolve().parents[2]

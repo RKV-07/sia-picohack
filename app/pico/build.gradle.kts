@@ -30,7 +30,11 @@ android {
 val sceneAssetsDir = layout.buildDirectory.dir("generated/sia-assets")
 val syncSceneAssets by tasks.registering(Copy::class) {
     from(rootProject.file("../fixtures/stack_tower.recursion_fact4.json"))
+    from(rootProject.file("../fixtures/halving_hall.binary_search_23.json"))
+    from(rootProject.file("../fixtures/room_network.bfs_rooms.json"))
     from(rootProject.file("../schema/templates/stack_tower.manifest.json"))
+    from(rootProject.file("../schema/templates/halving_hall.manifest.json"))
+    from(rootProject.file("../schema/templates/room_network.manifest.json"))
     into(sceneAssetsDir)
 }
 android.sourceSets.getByName("main").assets.srcDir(sceneAssetsDir)

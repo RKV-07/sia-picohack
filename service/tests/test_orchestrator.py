@@ -1,0 +1,216 @@
+"""Router, planner, repair and orchestrator tests (offline, fake providers, no API keys)."""
+import copy
+
+import pytest
+
+from sia_service import fallback
+from sia_service.orchestrator import generate_scene
+from sia_service.planner import build_user_prompt, plan_scene
+from sia_service.providers.llm import FakeLLM, LLMError
+from sia_service.repair import build_repair_prompt, repair_scene
+from sia_service.router import OUT_OF_DOMAIN, W2_TEMPLATES, _keyword_route, route
+from sia_service.validation import ValidationError, load_manifest, load_schema, validate
+
+TEMPLATE_IDS = ("stack_tower", "halving_hall", "room_network")
+
+
+def _route_llm(template):
+    return FakeLLM([{"template": template}])
+
+
+# --- router ------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("tid", TEMPLATE_IDS)
+def test_router_llm_returns_template(tid):
+    assert route("anything", _route_llm(tid)) == tid
+
+
+def test_router_llm_out_of_domain():
+    assert route("best pizza recipe", _route_llm(OUT_OF_DOMAIN)) == OUT_OF_DOMAIN
+
+
+def test_router_falls_back_to_keywords_when_llm_errors():
+    llm = FakeLLM([LLMError("down")])
+    assert route("how does binary search work", llm) == "halving_hall"
+
+
+def test_router_empty_prompt_is_out_of_domain():
+    assert route("   ", _route_llm("stack_tower")) == OUT_OF_DOMAIN
+    assert route(None) == OUT_OF_DOMAIN
+
+
+def test_router_rejects_invalid_llm_answer_and_uses_keywords():
+    llm = FakeLLM([{"template": "not_a_template"}])
+    assert route("explain recursion and the call stack", llm) == "stack_tower"
+
+
+@pytest.mark.parametrize(
+    "prompt,expected",
+    [
+        ("how does recursion work", "stack_tower"),
+        ("explain factorial with a call stack", "stack_tower"),
+        ("how does binary search find a number", "halving_hall"),
+        ("BFS visits rooms ring by ring", "room_network"),
+        ("best pizza recipe", OUT_OF_DOMAIN),
+        ("", OUT_OF_DOMAIN),
+    ],
+)
+def test_keyword_route_offline(prompt, expected):
+    assert _keyword_route(prompt) == expected
+
+
+# --- planner -----------------------------------------------------------------------------------
+
+def test_planner_prompt_is_grounded_in_manifest_concepts_exemplar_props(fixtures):
+    user = build_user_prompt("how does recursion work", "stack_tower")
+    assert "stack_tower" in user
+    assert "floor_1" in user
+    assert "roof" in user
+    assert "Recursion and the call stack" in user
+    assert "lib:brass_elevator" in user
+    assert "fact(4)" in user
+    assert "User prompt: how does recursion work" in user
+
+
+def test_plan_scene_passes_schema_and_returns_dict(fixtures):
+    llm = FakeLLM([copy.deepcopy(fixtures["stack_tower"])])
+    scene = plan_scene("how does recursion work", "stack_tower", llm)
+    assert scene == fixtures["stack_tower"]
+    assert llm.calls[0]["schema"] == load_schema()
+
+
+def test_plan_scene_raises_on_provider_failure():
+    with pytest.raises(LLMError):
+        plan_scene("x", "stack_tower", FakeLLM([LLMError("boom")]))
+
+
+def test_plan_scene_raises_on_non_dict_response():
+    with pytest.raises(LLMError):
+        plan_scene("x", "stack_tower", FakeLLM(["not a dict"]))
+
+
+# --- repair ------------------------------------------------------------------------------------
+
+def test_repair_prompt_lists_structured_errors():
+    errs = [ValidationError("say_too_many_words", "stations/0/say", "too long")]
+    text = build_repair_prompt("explain recursion", "stack_tower", {"a": 1}, errs)
+    assert "[say_too_many_words] stations/0/say: too long" in text
+    assert '"a": 1' in text
+    assert "explain recursion" in text
+
+
+def test_repair_scene_passes_schema_and_returns_dict(fixtures):
+    llm = FakeLLM([copy.deepcopy(fixtures["stack_tower"])])
+    out = repair_scene("p", "stack_tower", {}, [], llm)
+    assert out["template"] == "stack_tower"
+    assert llm.calls[0]["schema"] == load_schema()
+
+
+# --- orchestrator ------------------------------------------------------------------------------
+
+def test_generated_path(fixtures):
+    llm = FakeLLM([{"template": "stack_tower"}, copy.deepcopy(fixtures["stack_tower"])])
+    env, trace = generate_scene("how does recursion work", llm)
+    assert env["source"] == "generated"
+    assert env["scene"]["template"] == "stack_tower"
+    assert env["assets"] == {}
+    assert env["trace_id"] == trace.trace_id
+    assert trace.template == "stack_tower"
+    assert trace.steps == ["route", "plan", "validate_ok"]
+    assert trace.errors == []
+    assert len(llm.calls) == 2
+
+
+def test_repaired_path(fixtures):
+    bad = copy.deepcopy(fixtures["stack_tower"])
+    bad["stations"][0]["say"] = " ".join(["word"] * 26)
+    good = copy.deepcopy(fixtures["stack_tower"])
+    llm = FakeLLM([{"template": "stack_tower"}, bad, good])
+    env, trace = generate_scene("how does recursion work", llm)
+    assert env["source"] == "repaired"
+    assert env["scene"] == good
+    assert trace.steps == ["route", "plan", "validate_failed", "repair", "repair_ok"]
+    assert any("say_too_many_words" in e for e in trace.errors)
+    assert len(llm.calls) == 3
+
+
+def test_repair_fails_then_fallback(fixtures):
+    bad = copy.deepcopy(fixtures["stack_tower"])
+    bad["stations"] = []
+    llm = FakeLLM([{"template": "stack_tower"}, bad, bad])
+    env, trace = generate_scene("how does recursion work", llm)
+    assert env["source"] == "fallback"
+    assert env["scene"]["template"] == "stack_tower"
+    assert trace.steps == [
+        "route", "plan", "validate_failed", "repair", "repair_failed", "fallback"
+    ]
+    assert len(llm.calls) == 3  # exactly one repair retry
+
+
+def test_planner_error_goes_to_fallback(fixtures):
+    llm = FakeLLM([{"template": "stack_tower"}, LLMError("timeout")])
+    env, trace = generate_scene("how does recursion work", llm)
+    assert env["source"] == "fallback"
+    assert env["scene"]["template"] == "stack_tower"
+    assert trace.steps == ["route", "plan", "fallback"]
+    assert any("planner failed" in e for e in trace.errors)
+
+
+def test_repair_error_goes_to_fallback(fixtures):
+    bad = copy.deepcopy(fixtures["stack_tower"])
+    bad["stations"] = []
+    llm = FakeLLM([{"template": "stack_tower"}, bad, LLMError("timeout")])
+    env, trace = generate_scene("how does recursion work", llm)
+    assert env["source"] == "fallback"
+    assert env["scene"]["template"] == "stack_tower"
+    assert trace.steps == ["route", "plan", "validate_failed", "repair", "fallback"]
+    assert any("repair failed" in e for e in trace.errors)
+
+
+def test_out_of_domain_goes_to_fallback():
+    llm = FakeLLM([{"template": OUT_OF_DOMAIN}])
+    env, trace = generate_scene("best pizza recipe", llm)
+    assert env["source"] == "fallback"
+    assert trace.steps == ["route", "out_of_domain", "fallback"]
+    assert len(llm.calls) == 1  # planner was never called
+
+
+def test_no_llm_goes_to_fallback(fixtures):
+    env, trace = generate_scene("how does recursion work", None)
+    assert env["source"] == "fallback"
+    assert env["scene"]["template"] == "stack_tower"
+    assert trace.steps == ["no_llm", "fallback"]
+
+
+def test_empty_prompt_goes_to_fallback(fixtures):
+    env, trace = generate_scene("   ", FakeLLM([]))
+    assert env["source"] == "fallback"
+    assert env["scene"]["template"] == "stack_tower"
+    assert trace.steps == ["empty_prompt", "fallback"]
+
+
+def test_step_budget_forces_fallback(fixtures):
+    llm = FakeLLM([{"template": "stack_tower"}, copy.deepcopy(fixtures["stack_tower"])])
+    env, trace = generate_scene("how does recursion work", llm, max_steps=1)
+    assert env["source"] == "fallback"
+    assert len(llm.calls) == 1
+
+
+def test_timeout_budget_forces_fallback(fixtures):
+    llm = FakeLLM([{"template": "stack_tower"}, copy.deepcopy(fixtures["stack_tower"])])
+    env, trace = generate_scene("how does recursion work", llm, timeout=0.0)
+    assert env["source"] == "fallback"
+
+
+def test_every_envelope_scene_is_valid(schema, manifests):
+    llm = FakeLLM([{"template": "stack_tower"}, LLMError("x")])
+    env, _ = generate_scene("how does recursion work", llm)
+    assert validate(env["scene"], schema, manifests[env["scene"]["template"]]) == []
+
+
+def test_planner_uses_the_routed_template(fixtures):
+    llm = FakeLLM([{"template": "room_network"}, copy.deepcopy(fixtures["room_network"])])
+    env, trace = generate_scene("BFS over a graph", llm)
+    assert env["source"] == "generated"
+    assert env["scene"]["template"] == "room_network"
+    assert "room_network" in llm.calls[1]["user"]

@@ -26,25 +26,42 @@ flowchart TD
   GEN --> VAL[[Validator]]
 ```
 
-### Knowledge base (proposed)
+### Knowledge base (implemented)
 
-| Collection | Contents | Used for |
+`service/src/sia_service/rag/` holds the in-process index (no external vector store; deterministic
+token overlap so the demo and tests run offline):
+
+| Collection | Contents | Source |
 |---|---|---|
-| `concepts` | Curated, correct explanations per concept family (definitions, canonical worked examples like `fact(4)`, common misconceptions) | Factual grounding of `label` / `say` |
-| `exemplars` | Hand-authored gold `scene.json` files per template | Few-shot examples; also the fallback pool |
-| `props` | Prop library slugs + descriptions | Choosing `prop` values that are already cached |
+| `concepts` | Curated notes per W2 template: definition, worked example, common misconception | `rag/data/concepts.json` |
+| `exemplars` | The gold fixtures in `fixtures/` | read from disk, no copies |
+| `props` | Cached `lib:` prop slugs and descriptions | `rag/data/props.json` |
 
 Kept small and curated: retrieval quality beats corpus size in one domain.
 
-### Tools exposed to the agent (proposed)
+### Tools exposed to the agent (implemented)
 
-- `search_concepts(query, template)`: hybrid search over `concepts`
+- `search_concepts(query, template, k)`: token-overlap search over `concepts`
 - `get_exemplars(template, k)`: gold scenes for few-shot
 - `list_props(template)`: cached props, so generation prefers zero-latency assets
 - `get_template_manifest(template)`: anchors and limits, so the model knows the slots
 
 ## Open questions
 
-- [ ] Model choice and provider (claim credits via app.picospaceprogram.com).
-- [ ] Vector store: in-process (e.g. a local index file) vs hosted. In-process keeps the demo offline-friendly.
-- [ ] Budget: max agent steps / latency cap before we fall back (target total generate time 30–60 s).
+- [x] Vector store: in-process index (no external store, offline-friendly) — implemented in `rag/`.
+- [ ] Model choice and provider (claim credits via app.picospaceprogram.com). `HttpLLMProvider`
+  defaults to an OpenAI-compatible `json_schema` endpoint (`PLANNER_MODEL`, default `gpt-4o-mini`).
+- [ ] Budget: `max_steps=8` and `timeout=60 s` are the current caps before fallback (target total
+  generate time 30–60 s). Tune after live evals.
+
+## Implementation (service/src/sia_service/)
+
+- `router.py`: LLM classification with a JSON schema (W2 templates + `out_of_domain`), keyword
+  nearest-template fallback when the LLM is absent or fails.
+- `planner.py`: one schema-constrained call; the user prompt carries the template manifest,
+  retrieved concepts, one gold exemplar and cached props.
+- `repair.py`: exactly one retry, fed the structured validator errors.
+- `orchestrator.py`: route -> plan -> validate -> (repair x1) -> fallback; `max_steps=8`,
+  `timeout=60 s`; logs a `trace_id` and returns `source` = `generated` / `repaired` / `fallback`.
+- `providers/`: `llm.py` (`LLMProvider` interface, `HttpLLMProvider`, `FakeLLM`), `tripo.py` and
+  `tts.py` as no-op stubs for W3/W4. No API keys are needed for tests or offline runs.

@@ -1,0 +1,46 @@
+# Eval prompt set: at least 30 prompts across the 3 W2 templates plus out-of-domain ones.
+# One prompt per line; lines starting with # and blank lines are ignored.
+
+# --- stack_tower (recursion & the call stack) ---
+How does recursion work?
+Explain recursion with a factorial example.
+What is a base case in recursion?
+How does the call stack work?
+Why does factorial need a base case?
+Explain recursive Fibonacci.
+How do recursive calls return their values?
+What happens when a recursive function has no base case?
+Explain tail recursion with a simple example.
+How does recursion solve the Towers of Hanoi?
+
+# --- halving_hall (binary search) ---
+How does binary search work?
+Explain binary search on a sorted array.
+Why does binary search need sorted input?
+How many comparisons does binary search need for 1000 items?
+What is the time complexity of binary search?
+Explain binary search with the midpoint check.
+Why is binary search O(log n)?
+How do you find the first occurrence with binary search?
+Explain lower bound and upper bound binary search.
+How does binary search halve the search space?
+
+# --- room_network (graph search: BFS / DFS) ---
+How does breadth-first search work?
+Explain BFS on a graph.
+What is the difference between BFS and DFS?
+How does DFS explore a graph?
+How does BFS find the shortest path in an unweighted graph?
+Explain graph traversal with a queue.
+Why does BFS use a queue and DFS use a stack?
+How do you detect a cycle in a graph with DFS?
+Explain level-order traversal in a tree.
+How does BFS light up rooms ring by ring?
+
+# --- out of domain (should fall back, never crash) ---
+How do I bake sourdough bread?
+What is the capital of France?
+Explain photosynthesis in plants.
+How does a car engine work?
+What is compound interest?
+Give me a recipe for pizza.
