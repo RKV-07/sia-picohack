@@ -198,6 +198,19 @@ def _non_latin_letters(text: str) -> list[str]:
     return bad
 
 
+def client_errors(scene: dict) -> list[ValidationError]:
+    """Values Python's JSON Schema check accepts but the Kotlin loader rejects."""
+    errors: list[ValidationError] = []
+    for i, station in enumerate(scene["stations"]):
+        if station.get("prop", "").endswith("\n"):  # `$` in a Python regex allows this
+            errors.append(
+                ValidationError("invalid_prop", f"stations/{i}/prop", "prop must not end with a newline")
+            )
+    if not isinstance(scene["tour"]["seconds"], int):  # 30.0 equals the const 30
+        errors.append(ValidationError("invalid_type", "tour/seconds", "tour.seconds must be the integer 30"))
+    return errors
+
+
 def content_errors(scene: dict) -> list[ValidationError]:
     """Cheap content checks: no empty strings, no markdown in ``say``, English only."""
     errors: list[ValidationError] = []
@@ -238,6 +251,7 @@ def validate(scene: Any, schema: dict, manifest: dict | None = None) -> list[Val
     errors = schema_errors(scene, schema)
     if errors:
         return errors
+    errors.extend(client_errors(scene))
     if manifest is not None:
         errors.extend(template_errors(scene, manifest))
     errors.extend(content_errors(scene))

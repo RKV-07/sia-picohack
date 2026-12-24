@@ -1,9 +1,10 @@
 """Router, planner, repair and orchestrator tests (offline, fake providers, no API keys)."""
 import copy
+import shutil
 
 import pytest
 
-from sia_service import fallback
+from sia_service import fallback, paths
 from sia_service.orchestrator import generate_scene
 from sia_service.planner import build_user_prompt, plan_scene
 from sia_service.providers.llm import FakeLLM, LLMError
@@ -214,3 +215,47 @@ def test_planner_uses_the_routed_template(fixtures):
     assert env["source"] == "generated"
     assert env["scene"]["template"] == "room_network"
     assert "room_network" in llm.calls[1]["user"]
+
+
+OFFLINE_CASES = [
+    ("How does BFS find the shortest path in an unweighted graph?", "room_network"),
+    ("Explain graph traversal with a queue.", "room_network"),
+    ("Explain level-order traversal in a tree.", "room_network"),
+    ("How many comparisons does binary search need for 1000 items?", "halving_hall"),
+    ("Explain recursive Fibonacci.", "stack_tower"),
+]
+
+
+@pytest.mark.parametrize("prompt,expected", OFFLINE_CASES)
+def test_no_llm_still_returns_the_scene_for_the_topic(prompt, expected):
+    env, trace = generate_scene(prompt, None)
+    assert env["source"] == "fallback"
+    assert env["scene"]["template"] == expected
+    assert trace.template == expected
+
+
+def test_no_llm_and_out_of_domain_returns_the_default_scene():
+    env, trace = generate_scene("Give me a recipe for pizza.", None)
+    assert env["scene"]["template"] == "stack_tower"
+    assert trace.template == OUT_OF_DOMAIN
+
+
+@pytest.mark.parametrize("budget,router_limit", [(2.0, 2.0), (60.0, 10.0)])
+def test_every_llm_call_stays_inside_the_time_budget(budget, router_limit, fixtures):
+    invalid = copy.deepcopy(fixtures["stack_tower"])
+    invalid["stations"].pop()  # drops the required roof, so a repair call follows
+    llm = FakeLLM([{"template": "stack_tower"}, invalid, copy.deepcopy(fixtures["stack_tower"])])
+    env, _ = generate_scene("how does recursion work", llm, timeout=budget)
+    assert env["source"] == "repaired"
+    route_call, plan_call, repair_call = [call["timeout"] for call in llm.calls]
+    assert 0 < route_call <= router_limit
+    assert 0 < repair_call <= plan_call <= budget
+
+
+def test_no_llm_survives_one_unreadable_manifest(tmp_path, monkeypatch):
+    for folder in ("schema", "fixtures"):
+        shutil.copytree(paths.repo_root() / folder, tmp_path / folder)
+    (tmp_path / "schema" / "templates" / "halving_hall.manifest.json").write_text("{broken", encoding="utf-8")
+    monkeypatch.setenv("SIA_REPO_ROOT", str(tmp_path))
+    env, _ = generate_scene("Explain BFS on a graph.", None)
+    assert env["scene"]["template"] == "room_network"
