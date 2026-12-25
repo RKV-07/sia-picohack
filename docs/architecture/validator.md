@@ -42,7 +42,7 @@ assert the exact rule that fired.
 | `no_stations`, `too_many_stations` | station count outside 1–6 (or `max_stations`) |
 | `label_too_long`, `say_too_many_words`, `empty_text` | length / blank text limits |
 | `markdown_in_say` | backticks or markdown in `say` |
-| `invalid_prop`, `invalid_anchor`, `invalid_tour_path` | pattern violations |
+| `invalid_prop`, `invalid_anchor`, `invalid_tour_path` | pattern violations, or a `prop` ending in a newline |
 | `wrong_template`, `unknown_anchor`, `duplicate_anchor`, `missing_required_anchor`, `unknown_tour_path` | template-manifest rules |
 | `non_english_text` | text contains non-Latin letters |
 

@@ -13,6 +13,7 @@ from .rag import get_template_manifest
 
 W2_TEMPLATES = ("stack_tower", "halving_hall", "room_network")
 OUT_OF_DOMAIN = "out_of_domain"
+ROUTER_TIMEOUT_SECONDS = 10.0
 
 ROUTER_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -41,7 +42,9 @@ def _describe_templates() -> str:
     return "\n".join(lines)
 
 
-def route(prompt: str, llm: LLMProvider | None = None) -> str:
+def route(
+    prompt: str, llm: LLMProvider | None = None, *, timeout: float = ROUTER_TIMEOUT_SECONDS
+) -> str:
     """Return one of W2_TEMPLATES or OUT_OF_DOMAIN. Never raises."""
     text = (prompt or "").strip()
     if not text:
@@ -51,7 +54,7 @@ def route(prompt: str, llm: LLMProvider | None = None) -> str:
 
     user = f"{_describe_templates()}\n\nQuestion: {text}"
     try:
-        result = llm.generate_json(_SYSTEM, user, ROUTER_SCHEMA, timeout=10)
+        result = llm.generate_json(_SYSTEM, user, ROUTER_SCHEMA, timeout=min(timeout, ROUTER_TIMEOUT_SECONDS))
     except LLMError:
         return _keyword_route(text)
     template = result.get("template")
@@ -68,7 +71,10 @@ def _keyword_route(prompt: str) -> str:
 
     best_tid, best = None, 0.0
     for tid in W2_TEMPLATES:
-        manifest = load_manifest(tid)
+        try:
+            manifest = load_manifest(tid)
+        except (OSError, ValueError):
+            continue  # skip a damaged template, as the fallback pool does
         scores = [similarity(prompt, scene, manifest) for scene in exemplars(tid)]
         for concept in concepts():
             if concept.get("template") == tid:

@@ -85,10 +85,11 @@ def generate_scene(
         return do_fallback(None, "timeout before routing")
     if llm is None:
         trace.steps.append("no_llm")
-        return do_fallback(None, "no LLM provider configured")
+        trace.template = route(text)  # keywords only
+        return do_fallback(trace.template, "no LLM provider configured")
 
     trace.steps.append("route")
-    template = route(text, llm)
+    template = route(text, llm, timeout=_remaining(deadline))
     trace.template = template
     if template not in W2_TEMPLATES:
         trace.steps.append("out_of_domain")
