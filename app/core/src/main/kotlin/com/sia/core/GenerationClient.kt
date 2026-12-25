@@ -77,12 +77,26 @@ class HttpGenerationClient(
     private fun resolve(body: String): GenerationResult = try {
         val template = lenient.decodeFromString(TemplateProbe.serializer(), body).scene.template
         val manifest = readManifest(template)
-        GenerationResult.Success(SceneLoader.parseEnvelope(body, manifest), manifest)
+        val envelope = SceneLoader.parseEnvelope(body, manifest)
+        GenerationResult.Success(envelope.copy(assets = absoluteAssets(envelope.assets)), manifest)
     } catch (e: SceneFormatException) {
         GenerationResult.Failure("Invalid scene from service: ${e.message}")
     } catch (e: Exception) {
         GenerationResult.Failure("Invalid scene from service: ${e.message ?: e.javaClass.simpleName}")
     }
+
+    /**
+     * Asset URLs may arrive relative (`/assets/<file>`) when the service has no
+     * `SIA_PUBLIC_BASE_URL`; resolve them against the service origin so the app can fetch them.
+     */
+    private fun absoluteAssets(assets: Map<String, String>): Map<String, String> =
+        assets.mapValues { (_, url) ->
+            when {
+                url.startsWith("http://") || url.startsWith("https://") -> url
+                url.startsWith("/") -> "$baseUrl$url"
+                else -> "$baseUrl/$url"
+            }
+        }
 
     private fun errorDetail(body: String): String {
         if (body.isBlank()) return ""

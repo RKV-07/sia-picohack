@@ -57,8 +57,11 @@ Pre-populate the offline showcase cache (with keys) and that is all the demo nee
 TRIPO_API_KEY=... TTS_API_KEY=... python scripts/build_showcase.py
 ```
 
-Real providers are cache-first: with no key, cached assets are still served from `GET /assets/<file>`;
-with a key, missing props/audio are generated once and cached.
+Real providers are cache-first, but `POST /scenes` only serves assets already in the cache
+(`from_cache()`); it never calls Tripo/TTS, so a slow voice or prop service cannot delay a request.
+Run `scripts/build_showcase.py` with keys to generate missing props/audio once and fill the cache;
+`GET /assets/<file>` then serves cached files offline with no key. Asset resolution is also bounded
+by the orchestrator's time budget and counted in `latency_ms`.
 
 `source` in the envelope is `generated`, `repaired` or `fallback`. With no `PLANNER_API_KEY` (or
 no LLM injected) the service returns the curated fallback — fully offline.

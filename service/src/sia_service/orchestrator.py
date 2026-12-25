@@ -6,6 +6,7 @@ wall-clock timeout, logs a ``trace_id`` for every request, and guarantees a vali
 from __future__ import annotations
 
 import logging
+import threading
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -54,6 +55,34 @@ def _remaining(deadline: float) -> float:
     return max(0.0, deadline - time.monotonic())
 
 
+def _resolve_assets_within(
+    scene: dict[str, Any], tripo: TripoProvider | None, tts: TTSProvider | None, deadline: float
+) -> dict[str, str]:
+    """Resolve asset links without letting them pass the request's wall-clock deadline.
+
+    Assets are decoration: if a provider is slow, the scene still ships (with primitive props and
+    text captions) and the late result is ignored.
+    """
+    remaining = _remaining(deadline)
+    if remaining <= 0:
+        return {}
+    result: dict[str, Any] = {}
+
+    def run() -> None:
+        try:
+            result["assets"] = resolve_assets(scene, tripo=tripo, tts=tts)
+        except Exception as exc:  # noqa: BLE001 - assets must never fail a scene
+            log.warning("asset resolution failed: %s", exc)
+
+    worker = threading.Thread(target=run, name="sia-assets", daemon=True)
+    worker.start()
+    worker.join(remaining)
+    if worker.is_alive():
+        log.warning("asset resolution exceeded the time budget; serving the scene without assets")
+        return {}
+    return result.get("assets", {})
+
+
 def generate_scene(
     prompt: str | None,
     llm: LLMProvider | None = None,
@@ -71,8 +100,8 @@ def generate_scene(
 
     def finish(scene: dict[str, Any], source: str) -> tuple[dict[str, Any], Trace]:
         trace.source = source
+        assets = _resolve_assets_within(scene, tripo, tts, deadline)
         trace.latency_ms = int((time.monotonic() - started) * 1000)
-        assets = resolve_assets(scene, tripo=tripo, tts=tts)
         envelope = build_envelope(scene, source=source, assets=assets)
         envelope["trace_id"] = trace.trace_id
         log.info("scene generated %s", trace.to_dict())

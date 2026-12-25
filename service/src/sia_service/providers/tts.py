@@ -16,6 +16,10 @@ DEFAULT_TTS_BASE_URL = "https://api.openai.com/v1"
 DEFAULT_TTS_MODEL = "tts-1"
 DEFAULT_TTS_VOICE = "alloy"
 
+# Marker for "build the remote client from env when its key is set". Pass ``remote=None`` to
+# construct a cache-only provider explicitly.
+_AUTO = object()
+
 
 @runtime_checkable
 class TTSProvider(Protocol):
@@ -67,16 +71,24 @@ class CachedTTSProvider:
     def __init__(
         self,
         cache: DiskCache | None = None,
-        remote: TTSRemote | None = None,
+        remote: TTSRemote | None | object = _AUTO,
         voice: str | None = None,
     ):
         self.cache = cache or DiskCache()
         self.voice = voice or os.environ.get("TTS_VOICE", DEFAULT_TTS_VOICE)
-        self.remote = remote if remote is not None else (TTSRemote() if os.environ.get("TTS_API_KEY") else None)
+        if remote is _AUTO:
+            remote = TTSRemote() if os.environ.get("TTS_API_KEY") else None
+        self.remote = remote
 
     @classmethod
     def from_env(cls) -> "CachedTTSProvider":
+        """Cache-first provider that may call the remote TTS service on a miss (offline build)."""
         return cls()
+
+    @classmethod
+    def from_cache(cls) -> "CachedTTSProvider":
+        """Cache-only provider: never calls the remote service (safe inside a request)."""
+        return cls(remote=None)
 
     def synthesize(self, lines: list[str]) -> dict[str, str]:
         clips: dict[str, str] = {}

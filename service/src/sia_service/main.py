@@ -46,10 +46,14 @@ def set_asset_providers(tripo=None, tts=None) -> None:
 
 
 def _assets() -> tuple[object | None, object | None]:
-    """Cached Tripo/TTS providers: cache hits work offline with no API key."""
+    """Cache-only Tripo/TTS providers: ``POST /scenes`` links cached assets and never generates.
+
+    Remote generation can take seconds per prop or clip, which would blow the request's time
+    budget. ``scripts/build_showcase.py`` uses the key-enabled providers to fill the cache offline.
+    """
     if _asset_providers is not None:
         return _asset_providers
-    return CachedTripoProvider.from_env(), CachedTTSProvider.from_env()
+    return CachedTripoProvider.from_cache(), CachedTTSProvider.from_cache()
 
 
 class SceneRequest(BaseModel):

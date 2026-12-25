@@ -16,6 +16,10 @@ from ..cache import DiskCache, asset_url, tripo_filename
 
 DEFAULT_TRIPO_BASE_URL = "https://api.tripo3d.ai/v2/openapi"
 
+# Marker for "build the remote client from env when its key is set". Pass ``remote=None`` to
+# construct a cache-only provider explicitly.
+_AUTO = object()
+
 
 @runtime_checkable
 class TripoProvider(Protocol):
@@ -94,13 +98,21 @@ class TripoRemote:
 class CachedTripoProvider:
     """Cache-first Tripo provider: a hit needs no key; a miss calls ``remote`` if present."""
 
-    def __init__(self, cache: DiskCache | None = None, remote: TripoRemote | None = None):
+    def __init__(self, cache: DiskCache | None = None, remote: TripoRemote | None | object = _AUTO):
         self.cache = cache or DiskCache()
-        self.remote = remote if remote is not None else (TripoRemote() if os.environ.get("TRIPO_API_KEY") else None)
+        if remote is _AUTO:
+            remote = TripoRemote() if os.environ.get("TRIPO_API_KEY") else None
+        self.remote = remote
 
     @classmethod
     def from_env(cls) -> "CachedTripoProvider":
+        """Cache-first provider that may call the remote Tripo service on a miss (offline build)."""
         return cls()
+
+    @classmethod
+    def from_cache(cls) -> "CachedTripoProvider":
+        """Cache-only provider: never calls the remote service (safe inside a request)."""
+        return cls(remote=None)
 
     def resolve(self, prop_slugs: list[str]) -> dict[str, str]:
         resolved: dict[str, str] = {}

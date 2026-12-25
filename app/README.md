@@ -19,7 +19,8 @@ evidence for every SDK call.
 2. `TourScreen` starts on a **prompt panel**: pick an example prompt (or "Open offline showcase"
    to use the bundled fixture with no backend). A prompt calls `HttpGenerationClient`
    (`:core`) → `POST /scenes` on `http://10.0.2.2:8000` (the host machine from the emulator) and
-   validates the envelope against the template manifest.
+   validates the envelope against the template manifest. Relative asset URLs (`/assets/<file>`) are
+   resolved against that service base URL, so links work without `SIA_PUBLIC_BASE_URL` on the server.
 3. `TowerLayout` maps each manifest anchor to a box; `TowerScene` draws one primitive cylinder per anchor
    (current = amber, visited = blue, upcoming = grey, anchors no station uses = dark).
 4. `CaptionPanel` shows the current station's `label` and `say`; **Next station / Back / Restart /

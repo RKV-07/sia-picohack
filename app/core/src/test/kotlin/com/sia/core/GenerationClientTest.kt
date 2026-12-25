@@ -37,13 +37,25 @@ class GenerationClientTest {
 
     @Test fun postsPromptAndParsesEnvelope() {
         var result: GenerationResult? = null
-        withServer(200, envelope()) { url -> result = client(url).generate("how does recursion work") }
+        var baseUrl = ""
+        withServer(200, envelope()) { url ->
+            baseUrl = url
+            result = client(url).generate("how does recursion work")
+        }
         val ok = assertIs<GenerationResult.Success>(result)
         assertEquals("generated", ok.envelope.source)
         assertEquals("abc", ok.envelope.traceId)
-        assertEquals("/assets/a.mp3", ok.envelope.assets["audio:0"])
+        assertEquals("$baseUrl/assets/a.mp3", ok.envelope.assets["audio:0"])
         assertEquals("stack_tower", ok.manifest.id)
         assertEquals(4, ok.envelope.scene.stations.size)
+    }
+
+    @Test fun absoluteAssetUrlsAreKeptAsIs() {
+        val absolute = envelope().replace("/assets/a.mp3", "https://cdn.test/a.mp3")
+        var result: GenerationResult? = null
+        withServer(200, absolute) { url -> result = client(url).generate("x") }
+        val ok = assertIs<GenerationResult.Success>(result)
+        assertEquals("https://cdn.test/a.mp3", ok.envelope.assets["audio:0"])
     }
 
     @Test fun requestBodyCarriesThePrompt() {

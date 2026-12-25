@@ -185,6 +185,24 @@ def test_get_asset_404_for_missing_and_traversal(showcase_cache):
     assert client.get("/assets/.env").status_code == 404
 
 
+def test_request_path_uses_cache_only_providers_even_with_keys(monkeypatch, tmp_path):
+    monkeypatch.setenv("SIA_CACHE_DIR", str(tmp_path))
+    monkeypatch.setenv("TTS_API_KEY", "k")
+    monkeypatch.setenv("TRIPO_API_KEY", "k")
+    main.set_asset_providers(None, None)
+    tripo, tts = main._assets()
+    assert tripo.remote is None
+    assert tts.remote is None
+
+
+def test_build_showcase_providers_can_generate_when_keys_exist(monkeypatch, tmp_path):
+    monkeypatch.setenv("SIA_CACHE_DIR", str(tmp_path))
+    monkeypatch.setenv("TTS_API_KEY", "k")
+    monkeypatch.setenv("TRIPO_API_KEY", "k")
+    assert CachedTripoProvider.from_env().remote is not None
+    assert CachedTTSProvider.from_env().remote is not None
+
+
 def test_post_scenes_uses_cached_audio_when_available(showcase_cache, fixtures, monkeypatch):
     scene = copy.deepcopy(fixtures["stack_tower"])
     filename = tts_filename("alloy", scene["stations"][0]["say"])

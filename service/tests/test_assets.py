@@ -50,6 +50,8 @@ def test_prop_slugs_only_tripo_and_unique():
     scene["stations"][1]["prop"] = "tripo:brass_elevator"
     assert prop_slugs(scene) == ["tripo:brass_elevator"]
     scene["stations"][0]["prop"] = "lib:floor_lamp"
+    assert prop_slugs(scene) == ["tripo:brass_elevator"]  # station 1 still carries the tripo slug
+    scene["stations"][1]["prop"] = "lib:floor_lamp"
     assert prop_slugs(scene) == []
     assert prop_slugs(_scene()) == []
 
@@ -125,3 +127,33 @@ def test_assets_map_is_a_fresh_dict(fixtures):
     env["assets"]["x"] = "y"
     env2, _ = generate_scene("how does recursion work", None)
     assert env2["assets"] == {}
+
+
+def test_asset_resolution_is_counted_in_latency():
+    import time
+
+    class SlowTTS:
+        def synthesize(self, lines):
+            time.sleep(0.05)
+            return {f"audio:{i}": f"https://cdn.test/{i}.mp3" for i in range(len(lines))}
+
+    env, trace = generate_scene("how does recursion work", None, tts=SlowTTS())
+    assert "audio:0" in env["assets"]
+    assert trace.latency_ms >= 40
+
+
+def test_asset_resolution_stops_at_the_time_budget():
+    import time
+
+    class HangingTTS:
+        def synthesize(self, lines):
+            time.sleep(2)
+            return {f"audio:{i}": f"https://cdn.test/{i}.mp3" for i in range(len(lines))}
+
+    started = time.monotonic()
+    env, trace = generate_scene("how does recursion work", None, timeout=0.2, tts=HangingTTS())
+    elapsed = time.monotonic() - started
+    assert env["source"] == "fallback"
+    assert env["assets"] == {}
+    assert elapsed < 0.6
+    assert trace.latency_ms >= 150
