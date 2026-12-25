@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+import http.client
 import json
 import os
 import urllib.error
@@ -207,7 +208,8 @@ class HttpLLMProvider:
         *,
         temperature: float = 0.2,
     ):
-        self.api_key = api_key or os.environ.get("PLANNER_API_KEY", "")
+        # Keys read from files often end in a newline, which is illegal in a header.
+        self.api_key = (api_key or os.environ.get("PLANNER_API_KEY", "")).strip()
         self.base_url = (base_url or os.environ.get("PLANNER_BASE_URL", "https://api.openai.com/v1")).rstrip("/")
         self.model = model or os.environ.get("PLANNER_MODEL", "gpt-4o-mini")
         self.temperature = temperature
@@ -217,7 +219,7 @@ class HttpLLMProvider:
         """Return a provider when ``PLANNER_API_KEY`` is set, otherwise None (offline mode)."""
         _load_dotenv(_SERVICE_DIR / ".env")
         _load_dotenv(Path.cwd() / ".env")
-        if not os.environ.get("PLANNER_API_KEY"):
+        if not os.environ.get("PLANNER_API_KEY", "").strip():
             return None
         return cls()
 
@@ -226,6 +228,9 @@ class HttpLLMProvider:
     ) -> dict[str, Any]:
         if not self.api_key:
             raise LLMError("PLANNER_API_KEY is not set")
+        if not (self.api_key.isascii() and self.api_key.isprintable()):
+            # Checked here because http.client quotes the whole header, key included, in its error.
+            raise LLMError("PLANNER_API_KEY contains characters that are not allowed in a header")
         payload = {
             "model": self.model,
             "temperature": self.temperature,
@@ -242,17 +247,17 @@ class HttpLLMProvider:
                 },
             },
         }
-        request = urllib.request.Request(
-            f"{self.base_url}/chat/completions",
-            data=json.dumps(payload).encode("utf-8"),
-            headers={
-                "content-type": "application/json",
-                "authorization": f"Bearer {self.api_key}",
-            },
-            method="POST",
-        )
         effective_timeout = 30 if timeout is None else timeout
         try:
+            request = urllib.request.Request(
+                f"{self.base_url}/chat/completions",
+                data=json.dumps(payload).encode("utf-8"),
+                headers={
+                    "content-type": "application/json",
+                    "authorization": f"Bearer {self.api_key}",
+                },
+                method="POST",
+            )
             with urllib.request.urlopen(request, timeout=effective_timeout) as response:
                 body = json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
@@ -262,7 +267,13 @@ class HttpLLMProvider:
             except Exception:  # noqa: BLE001 - best-effort error detail
                 pass
             raise LLMError(f"LLM HTTP {exc.code}: {detail or exc.reason}") from exc
-        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+        except (
+            http.client.HTTPException,
+            urllib.error.URLError,
+            TimeoutError,
+            OSError,
+            ValueError,
+        ) as exc:
             raise LLMError(f"LLM request failed: {exc}") from exc
 
         try:

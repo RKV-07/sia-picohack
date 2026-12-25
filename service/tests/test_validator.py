@@ -144,3 +144,18 @@ def test_non_ascii_punctuation_and_numbers_are_fine(stack_scene, schema, stack_m
         lambda s: s["stations"][0].update(say="fact(4) returns 24 — easy, right? yes…"),
     )
     assert validate(ok, schema, stack_manifest) == []
+
+
+@pytest.mark.parametrize("prop", ["lib:floor_lamp\n", "tripo:lift\n"])
+def test_prop_with_trailing_newline_is_rejected(prop, stack_scene, schema, stack_manifest):
+    """Python's `$` allows a final newline; the Kotlin loader's full match does not."""
+    broken = _mut(stack_scene, lambda s: s["stations"][1].update(prop=prop))
+    errors = validate(broken, schema, stack_manifest)
+    assert [(e.code, e.path) for e in errors] == [("invalid_prop", "stations/1/prop")]
+
+
+def test_float_tour_seconds_is_rejected(stack_scene, schema, stack_manifest):
+    """JSON Schema treats 30.0 as 30; Kotlin cannot decode it as an Int."""
+    broken = _mut(stack_scene, lambda s: s["tour"].update(seconds=30.0))
+    errors = validate(broken, schema, stack_manifest)
+    assert [(e.code, e.path) for e in errors] == [("invalid_type", "tour/seconds")]
