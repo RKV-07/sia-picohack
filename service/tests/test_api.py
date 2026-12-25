@@ -13,10 +13,15 @@ client = TestClient(app)
 
 
 @pytest.fixture(autouse=True)
-def _reset_provider():
+def _reset_provider(monkeypatch, tmp_path):
+    monkeypatch.setenv("SIA_CACHE_DIR", str(tmp_path / "cache"))
+    monkeypatch.delenv("TTS_API_KEY", raising=False)
+    monkeypatch.delenv("TRIPO_API_KEY", raising=False)
+    monkeypatch.delenv("PLANNER_API_KEY", raising=False)
     yield
     main.set_llm_provider(None)
     main._llm_configured = False
+    main.set_asset_providers(None, None)
 
 
 def test_health():
@@ -74,6 +79,18 @@ def test_post_scenes_body_is_optional():
     r = client.post("/scenes")
     assert r.status_code == 200
     assert r.json()["source"] == "fallback"
+
+
+def test_post_scenes_returns_asset_links_with_fake_providers():
+    class _TTS:
+        def synthesize(self, lines):
+            return {f"audio:{i}": f"https://cdn.test/{i}.mp3" for i in range(len(lines))}
+
+    main.set_llm_provider(None)
+    main.set_asset_providers(tts=_TTS())
+    body = client.post("/scenes", json={"prompt": "explain recursion"}).json()
+    assert body["source"] == "fallback"
+    assert len([k for k in body["assets"] if k.startswith("audio:")]) == len(body["scene"]["stations"])
 
 
 def test_trace_ids_are_unique():

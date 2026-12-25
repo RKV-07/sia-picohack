@@ -20,6 +20,29 @@ Stage 4. Generates the only non-text assets: 3D props (Tripo) and narration (TTS
 - Captions come from the same `say` text, so captions and audio never disagree.
 - Showcase scenes ship with **pre-rendered audio** (offline demo during judging).
 
+## Envelope `assets` map (implemented in `service/src/sia_service/assets.py`)
+
+`resolve_assets(scene, tripo, tts)` fills the envelope `assets` object:
+
+- `tripo:<slug>` → GLB URL, resolved through the Tripo provider. `lib:<slug>` props are built into
+  the client and need no URL.
+- `audio:<station index>` → narration clip URL, one per station.
+- Missing or failed provider calls are skipped (props fall back to primitives, text stays the
+  caption), so asset problems never fail a scene. With the default `NullTripo` / `NullTTS` the map
+  is `{}`.
+
+## Providers (implemented)
+
+- `CachedTripoProvider` (`providers/tripo.py`): cache first (`tripo_<slug>.glb` in the asset cache),
+  otherwise a remote Tripo text-to-model call when `TRIPO_API_KEY` is set; any failure is omitted.
+- `CachedTTSProvider` (`providers/tts.py`): cache first (`tts_<hash>.mp3`, hash of voice + text),
+  otherwise an OpenAI-compatible `/audio/speech` call when `TTS_API_KEY` is set.
+- `cache.py`: `DiskCache` under `SIA_CACHE_DIR` / `SIA_SHOWCASE_DIR` / `service/.cache`; URLs are
+  `SIA_PUBLIC_BASE_URL + /assets/<file>` (relative `/assets/<file>` by default). `GET /assets/<file>`
+  serves the cache so showcase scenes work offline with no API key.
+- `scripts/build_showcase.py` pre-populates the cache for the curated showcase scenes (with keys)
+  and reuses the cache offline.
+
 ## Open questions
 
 - [ ] TTS provider and voice.

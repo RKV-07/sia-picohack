@@ -1,0 +1,28 @@
+{
+  "dsl_version": "0",
+  "template": "stack_tower",
+  "concept": "Recursion: fact(4)",
+  "stations": [
+    {
+      "anchor": "floor_1",
+      "label": "fact(4) calls fact(3)",
+      "say": "To compute 4 factorial, fact(4) must wait for fact(3). Each call adds a new floor to the tower."
+    },
+    {
+      "anchor": "floor_2",
+      "label": "fact(3) calls fact(2)",
+      "say": "fact(3) also has to wait, this time for fact(2). The stack grows by one more floor."
+    },
+    {
+      "anchor": "floor_3",
+      "label": "fact(2) calls fact(1)",
+      "say": "fact(2) needs fact(1). Three calls are now waiting, and none of them can finish yet."
+    },
+    {
+      "anchor": "roof",
+      "label": "Base case: fact(1) = 1",
+      "say": "The base case returns 1 without calling again. Now the answers flow down: 2, then 6, then 24."
+    }
+  ],
+  "tour": { "seconds": 30, "path": "ascend_then_descend" }
+}

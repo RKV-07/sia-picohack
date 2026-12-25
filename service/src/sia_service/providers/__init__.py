@@ -1,14 +1,18 @@
-"""Provider interfaces so tests run offline with fakes and no API keys.
+"""Provider interfaces: real implementations plus offline fakes.
 
-See docs/architecture/planner.md and docs/architecture/assets-voice.md. Tripo and TTS are out of
-scope for this issue (W3/W4): the stubs here return empty assets so the orchestrator can call them
-later without changing shape.
+- ``llm.py``: ``LLMProvider`` interface, ``HttpLLMProvider`` (OpenAI-compatible JSON-schema),
+  ``FakeLLM`` for tests.
+- ``tripo.py``: ``CachedTripoProvider`` (disk cache first, optional remote generation).
+- ``tts.py``: ``CachedTTSProvider`` (disk cache first, optional remote synthesis).
+- ``NullTripo`` / ``NullTTS``: no-op defaults so scenes work with primitives and captions only.
 """
 from .llm import FakeLLM, HttpLLMProvider, LLMError, LLMProvider
-from .tripo import NullTripo, TripoProvider
-from .tts import NullTTS, TTSProvider
+from .tripo import CachedTripoProvider, NullTripo, TripoProvider
+from .tts import CachedTTSProvider, NullTTS, TTSProvider
 
 __all__ = [
+    "CachedTripoProvider",
+    "CachedTTSProvider",
     "FakeLLM",
     "HttpLLMProvider",
     "LLMError",
