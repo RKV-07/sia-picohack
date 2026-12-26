@@ -91,3 +91,12 @@ def test_main_live_without_key_returns_2(monkeypatch, capsys):
     monkeypatch.delenv("PLANNER_API_KEY", raising=False)
     assert main(["--mode", "live"]) == 2
     assert "PLANNER_API_KEY" in capsys.readouterr().out
+
+
+def test_markdown_report_is_paste_ready(capsys):
+    code = main(["--mode", "fake", "--markdown"])
+    assert code == 0
+    out = capsys.readouterr().out
+    assert "### Eval report (`fake`)" in out
+    assert "| template | total | walkable | generated | repaired | fallback |" in out
+    assert "p50 **" in out and "p95 **" in out

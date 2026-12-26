@@ -9,8 +9,11 @@ __pycache__/
 # Android / Kotlin
 .gradle/
 build/
+bin/
 local.properties
 *.iml
 .idea/
 .pytest_cache/
+# macOS
+.DS_Store
 *.egg-info/

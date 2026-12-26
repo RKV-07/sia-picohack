@@ -13,15 +13,24 @@ evidence for every SDK call.
 
 ## How it works
 
-1. `:pico` copies `fixtures/stack_tower.recursion_fact4.json` and `schema/templates/stack_tower.manifest.json`
-   into the app's assets at build time (`syncSceneAssets` in `pico/build.gradle.kts`). There is one
-   committed copy of each file; the same files are what the Python service returns.
-2. `TourScreen` calls `SceneBundle.load { context.assets… }`, which parses the scene, picks
-   `<template>.manifest.json`, validates both, and never throws (a bad asset renders an error panel).
+1. `:pico` copies the fixtures and manifests into the app's assets at build time
+   (`syncSceneAssets` in `pico/build.gradle.kts`). There is one committed copy of each file; the
+   same files are what the Python service returns.
+2. `TourScreen` starts on a **prompt panel**: pick an example prompt (or "Open offline showcase"
+   to use the bundled fixture with no backend). A prompt calls `HttpGenerationClient`
+   (`:core`) → `POST /scenes` on `http://10.0.2.2:8000` (the host machine from the emulator) and
+   validates the envelope against the template manifest. Relative asset URLs (`/assets/<file>`) are
+   resolved against that service base URL, so links work without `SIA_PUBLIC_BASE_URL` on the server.
 3. `TowerLayout` maps each manifest anchor to a box; `TowerScene` draws one primitive cylinder per anchor
    (current = amber, visited = blue, upcoming = grey, anchors no station uses = dark).
-4. `CaptionPanel` shows the current station's `label` and `say`; **Next station / Back / Restart**
-   (SpatialUI `Button`s, pressable by controller ray or hand pinch) call `TourState`, which wraps `StationNavigator`.
+4. `CaptionPanel` shows the current station's `label` and `say`; **Next station / Back / Restart /
+   New prompt** (SpatialUI `Button`s, pressable by controller ray or hand pinch) call `TourState`,
+   which wraps `StationNavigator`.
+
+!!! note "Typed prompt input"
+    The 6.3.4 SpatialUI samples available here show buttons and text but no text-input component, so
+    the prompt panel uses example-prompt buttons. Wire a SpatialUI text field when the official
+    component is available; the `HttpGenerationClient` path is already in place.
 
 ## Build and run (needs the PICO SDK environment)
 
@@ -57,9 +66,16 @@ emulator run. It may need the tuning items in `PICO_SDK_NOTES.md` (scale, planar
 ## Layout
 
 ```
-core/src/main/kotlin/com/sia/core/   Scene, TemplateManifest, SceneLoader, SceneBundle, StationNavigator, TowerLayout
-core/src/test/kotlin/com/sia/core/   CoreTest, EdgeCaseTest (read ../../fixtures and ../../schema/templates directly)
+core/src/main/kotlin/com/sia/core/   Scene, TemplateManifest, SceneLoader, SceneBundle, StationNavigator, TowerLayout, GenerationClient
+core/src/test/kotlin/com/sia/core/   CoreTest, EdgeCaseTest, GenerationClientTest (read ../../fixtures and ../../schema/templates directly)
 pico/src/main/kotlin/com/sia/pico/   Main, platform/, scene/{TowerScene,TourState}, ui/TourScreen
-pico/src/main/AndroidManifest.xml    planar WindowContainer config
+pico/src/main/AndroidManifest.xml    planar WindowContainer config + INTERNET permission
 gradlew, gradle/wrapper/             standard Gradle 8.13 wrapper (from the pico-cli template)
 ```
+
+## End-to-end (issue #15)
+
+Start the Python service on the host (`uvicorn sia_service.main:app --port 8000`), then run the app in
+the PICO Emulator. Pick a prompt on the prompt panel; the app calls `POST /scenes`, validates the
+responded scene envelope, and opens the walkable tour. Without the service running, use "Open offline
+showcase" to walk the bundled Stack Tower fixture.

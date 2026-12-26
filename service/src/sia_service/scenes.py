@@ -26,11 +26,13 @@ def load_fallback_scene(name: str = paths.DEFAULT_FIXTURE) -> dict[str, Any]:
     return scene
 
 
-def build_envelope(scene: dict[str, Any], source: str = "fallback") -> dict[str, Any]:
+def build_envelope(
+    scene: dict[str, Any], source: str = "fallback", assets: dict[str, str] | None = None
+) -> dict[str, Any]:
     """Response envelope from docs/architecture/scene-dsl.md."""
     return {
         "scene": copy.deepcopy(scene),
-        "assets": {},
+        "assets": dict(assets or {}),
         "source": source,
         "trace_id": uuid.uuid4().hex,
     }

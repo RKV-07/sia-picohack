@@ -47,7 +47,21 @@ prompt -> router -> planner (+ RAG) -> validator -> (repair x1) -> fallback
 | `repair.py` | exactly one retry with structured validation errors |
 | `orchestrator.py` | step + latency budget, `trace_id`, final `source` |
 | `fallback.py` | nearest curated scene, always valid |
-| `providers/` | `llm.py` (interface + HTTP + fake), `tripo.py` / `tts.py` stubs |
+| `providers/` | `llm.py` (HTTP + fake), `tripo.py` / `tts.py` (cached + remote + null) |
+| `assets.py` | fills the envelope `assets` map from Tripo/TTS providers (`tripo:<slug>`, `audio:<i>`) |
+| `cache.py` | disk cache for prop GLBs and narration MP3s; `/assets/<file>` serves it offline |
+
+Pre-populate the offline showcase cache (with keys) and that is all the demo needs:
+
+```bash
+TRIPO_API_KEY=... TTS_API_KEY=... python scripts/build_showcase.py
+```
+
+Real providers are cache-first, but `POST /scenes` only serves assets already in the cache
+(`from_cache()`); it never calls Tripo/TTS, so a slow voice or prop service cannot delay a request.
+Run `scripts/build_showcase.py` with keys to generate missing props/audio once and fill the cache;
+`GET /assets/<file>` then serves cached files offline with no key. Asset resolution is also bounded
+by the orchestrator's time budget and counted in `latency_ms`.
 
 `source` in the envelope is `generated`, `repaired` or `fallback`. With no `PLANNER_API_KEY` (or
 no LLM injected) the service returns the curated fallback — fully offline.
@@ -59,12 +73,20 @@ no LLM injected) the service returns the curated fallback — fully offline.
 
 ```bash
 python evals/run.py --mode fake            # offline: gold fake LLM, proves 100% walkable
+python evals/run.py --mode fake --markdown # paste-ready Markdown table
 PLANNER_API_KEY=... python evals/run.py    # live: real generated / repaired / fallback rates
+PLANNER_API_KEY=... python evals/run.py --markdown   # paste into the issue comment
 python evals/run.py --mode live --json out.json   # full per-prompt rows
 ```
 
 The report prints the generated / repaired / fallback rates, walkable rate, p50/p95 latency and a
 per-template breakdown. `--mode fake` needs no network or API key.
+
+Put `PLANNER_API_KEY`, `PLANNER_BASE_URL` and `PLANNER_MODEL` in `service/.env` (see
+`.env.example`); the provider loads `service/.env` and `./.env` automatically. The request uses
+strict JSON-schema mode with a stripped schema (`provider_schema`: `$ref` inlined, validation
+keywords dropped, optional fields nullable) and strips `null`s from the reply before the validator
+runs. HTTP errors keep the status code and response body in `LLMError`.
 
 ## Knowledge base & agent tools
 

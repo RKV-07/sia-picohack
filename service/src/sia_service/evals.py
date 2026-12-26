@@ -158,12 +158,40 @@ def format_report(result: dict[str, Any], mode: str) -> str:
     return "\n".join(lines)
 
 
+def format_markdown_report(result: dict[str, Any], mode: str) -> str:
+    """Paste-ready Markdown summary for a GitHub issue comment."""
+    s = result["summary"]
+    total = s["total"]
+    rates = s["rates"]
+    counts = s["counts"]
+    lines = [
+        f"### Eval report (`{mode}`)",
+        "",
+        f"- prompts: **{total}**",
+        f"- walkable: **{s['walkable']}/{total} ({s['walkable_rate'] * 100:.1f}%)**",
+        f"- generated: **{rates['generated'] * 100:.1f}%** ({counts['generated']}/{total})",
+        f"- repaired: **{rates['repaired'] * 100:.1f}%** ({counts['repaired']}/{total})",
+        f"- fallback: **{rates['fallback'] * 100:.1f}%** ({counts['fallback']}/{total})",
+        f"- latency: p50 **{s['latency_ms']['p50']:.0f} ms**, p95 **{s['latency_ms']['p95']:.0f} ms**",
+        "",
+        "| template | total | walkable | generated | repaired | fallback |",
+        "|---|---|---|---|---|---|",
+    ]
+    for tid, c in s["by_template"].items():
+        lines.append(
+            f"| {tid} | {c['total']} | {c['walkable']} | {c['generated']} | {c['repaired']} | {c['fallback']} |"
+        )
+    return "\n".join(lines)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run the scene-generation eval prompt set.")
     parser.add_argument("--prompts", default=str(DEFAULT_PROMPTS), help="path to prompts.txt")
     parser.add_argument("--mode", choices=("fake", "live"), default=None,
                         help="fake = offline gold LLM; live = real provider (default: live if PLANNER_API_KEY is set)")
     parser.add_argument("--json", default=None, help="write the full result (summary + rows) to this path")
+    parser.add_argument("--markdown", action="store_true",
+                        help="print a paste-ready Markdown summary (for the issue comment)")
     args = parser.parse_args(argv)
 
     prompts = load_prompts(args.prompts)
@@ -177,7 +205,7 @@ def main(argv: list[str] | None = None) -> int:
         llm = GoldFakeLLM()
 
     result = run_evals(prompts, llm)
-    print(format_report(result, mode))
+    print(format_markdown_report(result, mode) if args.markdown else format_report(result, mode))
     if args.json:
         Path(args.json).write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
     return 0 if result["summary"]["walkable_rate"] == 1.0 else 1

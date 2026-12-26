@@ -43,6 +43,7 @@ tasks.named("preBuild") { dependsOn(syncSceneAssets) }
 dependencies {
     implementation(project(":core"))
     implementation("androidx.core:core-ktx:1.13.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     implementation(platform("com.pico.spatial:bom:6.3.4"))
     implementation("com.pico.spatial.core:core")
     implementation("com.pico.spatial.ui:platform")

@@ -6,14 +6,18 @@ wall-clock timeout, logs a ``trace_id`` for every request, and guarantees a vali
 from __future__ import annotations
 
 import logging
+import threading
 import time
 import uuid
 from dataclasses import dataclass, field
 from typing import Any
 
-from . import fallback
+from .assets import resolve_assets
+from .fallback import nearest_template, pick_fallback
 from .planner import plan_scene
 from .providers.llm import LLMError, LLMProvider
+from .providers.tripo import TripoProvider
+from .providers.tts import TTSProvider
 from .repair import repair_scene
 from .router import OUT_OF_DOMAIN, W2_TEMPLATES, route
 from .scenes import build_envelope
@@ -51,12 +55,42 @@ def _remaining(deadline: float) -> float:
     return max(0.0, deadline - time.monotonic())
 
 
+def _resolve_assets_within(
+    scene: dict[str, Any], tripo: TripoProvider | None, tts: TTSProvider | None, deadline: float
+) -> dict[str, str]:
+    """Resolve asset links without letting them pass the request's wall-clock deadline.
+
+    Assets are decoration: if a provider is slow, the scene still ships (with primitive props and
+    text captions) and the late result is ignored.
+    """
+    remaining = _remaining(deadline)
+    if remaining <= 0:
+        return {}
+    result: dict[str, Any] = {}
+
+    def run() -> None:
+        try:
+            result["assets"] = resolve_assets(scene, tripo=tripo, tts=tts)
+        except Exception as exc:  # noqa: BLE001 - assets must never fail a scene
+            log.warning("asset resolution failed: %s", exc)
+
+    worker = threading.Thread(target=run, name="sia-assets", daemon=True)
+    worker.start()
+    worker.join(remaining)
+    if worker.is_alive():
+        log.warning("asset resolution exceeded the time budget; serving the scene without assets")
+        return {}
+    return result.get("assets", {})
+
+
 def generate_scene(
     prompt: str | None,
     llm: LLMProvider | None = None,
     *,
     timeout: float = TIMEOUT_SECONDS,
     max_steps: int = MAX_STEPS,
+    tripo: TripoProvider | None = None,
+    tts: TTSProvider | None = None,
 ) -> tuple[dict[str, Any], Trace]:
     """Return ``(envelope, trace)``. Never raises for bad prompts or provider failures."""
     started = time.monotonic()
@@ -66,8 +100,9 @@ def generate_scene(
 
     def finish(scene: dict[str, Any], source: str) -> tuple[dict[str, Any], Trace]:
         trace.source = source
+        assets = _resolve_assets_within(scene, tripo, tts, deadline)
         trace.latency_ms = int((time.monotonic() - started) * 1000)
-        envelope = build_envelope(scene, source=source)
+        envelope = build_envelope(scene, source=source, assets=assets)
         envelope["trace_id"] = trace.trace_id
         log.info("scene generated %s", trace.to_dict())
         return envelope, trace
@@ -76,7 +111,7 @@ def generate_scene(
         if reason:
             trace.errors.append(reason)
         trace.steps.append("fallback")
-        return finish(fallback.pick_fallback(template, text), "fallback")
+        return finish(pick_fallback(template, text), "fallback")
 
     if not text:
         trace.steps.append("empty_prompt")
@@ -93,7 +128,7 @@ def generate_scene(
     trace.template = template
     if template not in W2_TEMPLATES:
         trace.steps.append("out_of_domain")
-        return do_fallback(fallback.nearest_template(text) if text else None)
+        return do_fallback(nearest_template(text) if text else None)
     if len(trace.steps) >= max_steps or _remaining(deadline) <= 0:
         return do_fallback(template, "budget exceeded before planning")
     trace.steps.append("plan")
