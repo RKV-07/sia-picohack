@@ -67,10 +67,10 @@ these notes come from public GitHub repositories. Confidence is stated per item.
 
 | Previous call | Replacement | Source | Reason |
 |---|---|---|---|
-| none | none | n/a | `:pico` has not been compiled yet, so no compiler error has required a change |
+| none | none | n/a | `:pico` compiled unchanged in [CI](https://github.com/RKV-07/sia-picohack/actions/runs/51848107890), so no call had to change |
 
 Static re-check against the official samples `PICO-Spatial-SDK-Sample-SpatialUI` (commit `38b48fc`) and
 `PICO-Spatial-SDK-Sample-WelcomeSpace` (commit `367d52a`): the app entry calls, `SpatialLaunchActivity`,
 `SpatialView`, `requiredDepth`, `setScaleVector` and the Compose exclusions appear there. `ModelEntity`,
-`MeshResource.createCylinder`, `UnlitMaterial` and `Color4` do **not**, so they still rest on community
-code and are the first places to look if `:pico:compileDebugKotlin` fails.
+`MeshResource.createCylinder`, `UnlitMaterial` and `Color4` do **not**, so they rest on community
+code. They compile against 6.3.4, but how they look at runtime is still unchecked.
