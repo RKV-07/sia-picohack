@@ -103,9 +103,10 @@ class CachedTTSProvider:
                 continue
             try:
                 data = self.remote.speak(line, self.voice)
+                if data:
+                    self.cache.put(filename, data)
             except Exception:  # noqa: BLE001 - captions still carry the text
                 continue
             if data:
-                self.cache.put(filename, data)
                 clips[f"audio:{i}"] = asset_url(filename)
         return clips

@@ -4,11 +4,14 @@ from __future__ import annotations
 import copy
 import http.client
 import json
+import logging
 import os
 import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any, Callable, Protocol, runtime_checkable
+
+log = logging.getLogger("sia_service")
 
 # service/src/sia_service/providers/llm.py -> parents[3] is the service/ directory.
 _SERVICE_DIR = Path(__file__).resolve().parents[3]
@@ -179,8 +182,10 @@ def _load_dotenv(path: Path) -> None:
     if not path.is_file():
         return
     try:
-        lines = path.read_text(encoding="utf-8").splitlines()
-    except OSError:
+        lines = path.read_text(encoding="utf-8-sig").splitlines()
+    except (OSError, UnicodeDecodeError) as exc:
+        # Only the error type: the message can quote file contents, which may be a key.
+        log.warning("ignoring %s: cannot read it as UTF-8 (%s)", path, type(exc).__name__)
         return
     for raw in lines:
         line = raw.strip()
@@ -188,8 +193,14 @@ def _load_dotenv(path: Path) -> None:
             continue
         key, _, value = line.partition("=")
         key, value = key.strip(), value.strip().strip('"').strip("'")
-        if key and key not in os.environ:
+        if key and "\0" not in line and key not in os.environ:
             os.environ[key] = value
+
+
+def load_env() -> None:
+    """Load ``service/.env`` and ``./.env``. Call before reading any provider or cache setting."""
+    _load_dotenv(_SERVICE_DIR / ".env")
+    _load_dotenv(Path.cwd() / ".env")
 
 
 class HttpLLMProvider:
@@ -217,8 +228,7 @@ class HttpLLMProvider:
     @classmethod
     def from_env(cls) -> "HttpLLMProvider | None":
         """Return a provider when ``PLANNER_API_KEY`` is set, otherwise None (offline mode)."""
-        _load_dotenv(_SERVICE_DIR / ".env")
-        _load_dotenv(Path.cwd() / ".env")
+        load_env()
         if not os.environ.get("PLANNER_API_KEY", "").strip():
             return None
         return cls()
