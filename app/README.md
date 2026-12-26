@@ -4,8 +4,8 @@ Client for stages 5–8 of the pipeline. Gradle multi-project:
 
 | Module | What | Status |
 |---|---|---|
-| `:core` | Plain-JVM logic: DSL models, strict parser + validation, `StationNavigator`, `TowerLayout`, `SceneBundle` | Compiles and logic **run** under Kotlin 2.5.0 with stand-in libs (see below); Gradle tests not run |
-| `:pico` | The PICO app: Spatial SDK + SpatialUI in `PicoTheme`, primitive 3D tower, caption panel, Next/Back/Restart buttons | **Written, not compiled, not run** |
+| `:core` | Plain-JVM logic: DSL models, strict parser + validation, `StationNavigator`, `TowerLayout`, `SceneBundle` | Unit tests pass in CI |
+| `:pico` | The PICO app: Spatial SDK + SpatialUI in `PicoTheme`, primitive 3D tower, caption panel, Next/Back/Restart buttons | **Compiles in CI, not yet run in the emulator** |
 
 Spatial SDK **6.3.4**, Gradle 8.13, AGP 8.13.2, Kotlin 2.1.20, JDK 21: all taken from real PICO sample projects.
 See **[PICO_SDK_NOTES.md](PICO_SDK_NOTES.md)** for versions, sources, emulator/Linux findings and the
@@ -47,17 +47,21 @@ Set up Android Studio, the PICO Emulator and `pico-cli` per the
 
 ## What was actually verified
 
-| Check | Result |
-|---|---|
-| `:core` main + test sources compile (Kotlin 2.5.0, `kotlinx.serialization` and `kotlin.test` replaced by tiny stand-ins) | ✅ |
-| 12 logic checks run on the JVM (validation limits, code-point labels, Unicode whitespace, manifest checks, bundle error handling, navigator boundaries, layout), data generated from the real fixture and manifest | ✅ all pass |
-| `:core` JSON **decoding** and the real `kotlin.test` suites under Gradle | ⛔ not run (Maven Central unreachable) |
-| `:pico` compile, unit test, APK build | ⛔ not run (Gradle/Maven/Google/Volcengine hosts unreachable, no Android SDK) |
-| Emulator smoke test (4 stations with captions) | ⛔ not run |
-| Every SDK import and call form matches real official/community 6.3.4 code | ✅ static cross-check (see notes) |
+W2.1 (issue #9). Local checks: 2026-12-22, **Ubuntu 24.04 x86_64** sandbox (no `/dev/kvm`, no Android
+SDK). Gradle checks: 2026-12-25, GitHub Actions `ubuntu-latest`, JDK 21. Emulator version: **none, no PICO Emulator was available**.
 
-Treat `:pico` as **unverified until `./gradlew :pico:assembleDebug` succeeds**; the first emulator
-run will most likely need the small tuning items in `PICO_SDK_NOTES.md` (scale, planar vs volumetric).
+| Verification task | Actual result | Limitations |
+|---|---|---|
+| `:core` main and test sources, `kotlin.test` suites (`CoreTest`, `EdgeCaseTest`) | ✅ 18/18 pass, including real JSON decoding | Run **outside Gradle**: Kotlin 2.1.20 compiler, kotlinx.serialization 1.7.3 built from its source tag, JUnit console 1.9.1 |
+| `app/gradlew` file mode | ✅ `100755` in the Git index | |
+| `.github/workflows/app.yml` | ✅ `actionlint` 1.7.7 passes; [first run](https://github.com/RKV-07/sia-picohack/actions/runs/51848107890) green | |
+| `./gradlew :core:test :pico:assembleDebug` | ✅ passes in CI | |
+| `:pico` compile, `pico-debug.apk` | ✅ compiles; the APK is uploaded as the `pico-debug-apk` artifact | |
+| `:pico:testDebugUnitTest` (`TourStateTest`) | Runs in CI on every PR | |
+| Emulator install, launch, Stack Tower stations 1–4, screenshot | ⛔ NOT VERIFIED | No emulator, no `adb`, no `pico-cli`; no tuning applied |
+
+Compiling does not show that the scene looks right: treat `:pico` as **unverified at runtime** until the
+emulator run. It may need the tuning items in `PICO_SDK_NOTES.md` (scale, planar vs volumetric).
 
 ## Layout
 
