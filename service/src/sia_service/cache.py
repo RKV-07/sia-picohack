@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import os
 import re
+import uuid
 from pathlib import Path
 
 # service/src/sia_service/cache.py -> parents[2] is service/.
@@ -74,5 +75,11 @@ class DiskCache:
     def put(self, filename: str, data: bytes) -> Path:
         self.root.mkdir(parents=True, exist_ok=True)
         path = self.path(filename)
-        path.write_bytes(data)
+        # Write to a temporary file first, so an interrupted write is never served as a cache hit.
+        partial = self.path(f".{uuid.uuid4().hex}.tmp")
+        try:
+            partial.write_bytes(data)
+            os.replace(partial, path)
+        finally:
+            partial.unlink(missing_ok=True)
         return path

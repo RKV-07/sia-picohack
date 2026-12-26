@@ -125,9 +125,10 @@ class CachedTripoProvider:
                 continue
             try:
                 data = self.remote.generate(slug)
+                if data:
+                    self.cache.put(filename, data)
             except Exception:  # noqa: BLE001 - props are decoration; fall back to a primitive
                 continue
             if data:
-                self.cache.put(filename, data)
                 resolved[slug] = asset_url(filename)
         return resolved

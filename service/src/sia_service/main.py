@@ -9,7 +9,7 @@ from pydantic import BaseModel
 
 from . import cache
 from .orchestrator import generate_scene
-from .providers.llm import HttpLLMProvider
+from .providers.llm import HttpLLMProvider, load_env
 from .providers.tripo import CachedTripoProvider
 from .providers.tts import CachedTTSProvider
 from .scenes import FixtureError
@@ -53,6 +53,7 @@ def _assets() -> tuple[object | None, object | None]:
     """
     if _asset_providers is not None:
         return _asset_providers
+    load_env()  # the cache folder and voice may be set in .env
     return CachedTripoProvider.from_cache(), CachedTTSProvider.from_cache()
 
 
