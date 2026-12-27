@@ -1,0 +1,28 @@
+{
+  "dsl_version": "0",
+  "template": "halving_hall",
+  "concept": "Binary search: find 23 in 7 sorted doors",
+  "stations": [
+    {
+      "anchor": "entrance",
+      "label": "Binary search: find 23",
+      "say": "Seven doors hold sorted numbers: 2, 5, 8, 12, 16, 23, and 38. We want to find 23."
+    },
+    {
+      "anchor": "door_4",
+      "label": "Middle door holds 12",
+      "say": "Check the middle door, index three: it holds 12. Since 12 is less than 23, the whole left half is dimmed."
+    },
+    {
+      "anchor": "door_6",
+      "label": "Right half: middle is 23",
+      "say": "Only three doors remain. Their middle is index five, which holds 23. Found it in two comparisons."
+    },
+    {
+      "anchor": "door_7",
+      "label": "Why halving beats scanning",
+      "say": "Scanning left to right could take seven checks. Halving the range needs at most three for seven doors."
+    }
+  ],
+  "tour": { "seconds": 30, "path": "walk_halving" }
+}

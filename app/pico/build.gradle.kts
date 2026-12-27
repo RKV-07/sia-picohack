@@ -30,7 +30,11 @@ android {
 val sceneAssetsDir = layout.buildDirectory.dir("generated/sia-assets")
 val syncSceneAssets by tasks.registering(Copy::class) {
     from(rootProject.file("../fixtures/stack_tower.recursion_fact4.json"))
+    from(rootProject.file("../fixtures/halving_hall.binary_search_23.json"))
+    from(rootProject.file("../fixtures/room_network.bfs_rooms.json"))
     from(rootProject.file("../schema/templates/stack_tower.manifest.json"))
+    from(rootProject.file("../schema/templates/halving_hall.manifest.json"))
+    from(rootProject.file("../schema/templates/room_network.manifest.json"))
     into(sceneAssetsDir)
 }
 android.sourceSets.getByName("main").assets.srcDir(sceneAssetsDir)
@@ -39,6 +43,7 @@ tasks.named("preBuild") { dependsOn(syncSceneAssets) }
 dependencies {
     implementation(project(":core"))
     implementation("androidx.core:core-ktx:1.13.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     implementation(platform("com.pico.spatial:bom:6.3.4"))
     implementation("com.pico.spatial.core:core")
     implementation("com.pico.spatial.ui:platform")

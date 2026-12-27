@@ -1,0 +1,45 @@
+"""One repair retry: send the original output plus structured validation errors back to the LLM."""
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from .providers.llm import LLMError, LLMProvider
+from .validation import ValidationError, load_schema
+
+REPAIR_SYSTEM = (
+    "You fix a 3D explainer scene so it passes validation. Return the corrected JSON object only, "
+    "same schema, no commentary. Fix every listed error and keep the concept and narration "
+    "faithful to the original prompt."
+)
+
+
+def build_repair_prompt(
+    prompt: str, template: str, original: dict[str, Any], errors: list[ValidationError]
+) -> str:
+    error_lines = "\n".join(f"- [{e.code}] {e.path}: {e.message}" for e in errors)
+    return (
+        f"User prompt: {prompt}\n"
+        f"Template: {template}\n\n"
+        f"Original output:\n{json.dumps(original, ensure_ascii=False)}\n\n"
+        f"Validation errors to fix:\n{error_lines}\n\n"
+        "Return the corrected scene JSON."
+    )
+
+
+def repair_scene(
+    prompt: str,
+    template: str,
+    original: dict[str, Any],
+    errors: list[ValidationError],
+    llm: LLMProvider,
+    *,
+    timeout: float | None = 30,
+) -> dict[str, Any]:
+    """Exactly one retry. Raises LLMError on provider failure."""
+    schema = load_schema()
+    user = build_repair_prompt(prompt, template, original, errors)
+    result = llm.generate_json(REPAIR_SYSTEM, user, schema, timeout=timeout)
+    if not isinstance(result, dict):
+        raise LLMError("repair response was not a JSON object")
+    return result

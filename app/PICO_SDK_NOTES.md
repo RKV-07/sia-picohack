@@ -62,3 +62,15 @@ these notes come from public GitHub repositories. Confidence is stated per item.
 3. **Cylinder axis.** Assumed y-up, matching the manifest's y-up layout. If the discs lie on their side, rotate each entity.
 4. **No launcher icon / backup rules** in the manifest (the templates include them; they are not required to build, but the PICO launcher may show a default icon).
 5. `Button`'s `modifier` parameter and `semantics { contentDescription }` follow the official `ItemModelCard` usage.
+
+## W2.1 changes to SDK calls (issue #9)
+
+| Previous call | Replacement | Source | Reason |
+|---|---|---|---|
+| none | none | n/a | `:pico` compiled unchanged in [CI](https://github.com/RKV-07/sia-picohack/actions/runs/51848107890), so no call had to change |
+
+Static re-check against the official samples `PICO-Spatial-SDK-Sample-SpatialUI` (commit `38b48fc`) and
+`PICO-Spatial-SDK-Sample-WelcomeSpace` (commit `367d52a`): the app entry calls, `SpatialLaunchActivity`,
+`SpatialView`, `requiredDepth`, `setScaleVector` and the Compose exclusions appear there. `ModelEntity`,
+`MeshResource.createCylinder`, `UnlitMaterial` and `Color4` do **not**, so they rest on community
+code. They compile against 6.3.4, but how they look at runtime is still unchecked.

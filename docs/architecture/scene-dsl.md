@@ -77,7 +77,9 @@ the validator checks separately. `say` is limited to 25 whitespace-separated wor
 }
 ```
 
-`source` lets the client and our telemetry tell how often the fallback fires.
+`source` lets the client and our telemetry tell how often the fallback fires. Asset URLs may be
+absolute (`https://…`) or relative to the service origin (`/assets/<file>`); clients resolve
+relative URLs against the base URL they called `POST /scenes` on.
 
 ## Open questions
 

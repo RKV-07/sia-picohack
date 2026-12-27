@@ -26,15 +26,32 @@ def load_fallback_scene(name: str = paths.DEFAULT_FIXTURE) -> dict[str, Any]:
     return scene
 
 
-def build_envelope(scene: dict[str, Any], source: str = "fallback") -> dict[str, Any]:
+def build_envelope(
+    scene: dict[str, Any], source: str = "fallback", assets: dict[str, str] | None = None
+) -> dict[str, Any]:
     """Response envelope from docs/architecture/scene-dsl.md."""
     return {
         "scene": copy.deepcopy(scene),
-        "assets": {},
+        "assets": dict(assets or {}),
         "source": source,
         "trace_id": uuid.uuid4().hex,
     }
 
 
-def fallback_envelope() -> dict[str, Any]:
-    return build_envelope(load_fallback_scene(), source="fallback")
+def fallback_envelope(template_id: str | None = None, prompt: str | None = None) -> dict[str, Any]:
+    """Fallback envelope; with no arguments it is the default curated scene (Issue #1 behaviour)."""
+    if template_id is None and prompt is None:
+        return build_envelope(load_fallback_scene(), source="fallback")
+    from .fallback import pick_fallback
+
+    return build_envelope(pick_fallback(template_id, prompt), source="fallback")
+
+
+def template_fallback_scene(template_id: str | None) -> dict[str, Any]:
+    """Gold fixture for a template; unknown or missing ids fall back to DEFAULT_FIXTURE."""
+    if template_id:
+        try:
+            return load_fallback_scene(paths.template_fixture_path(template_id).name)
+        except FixtureError:
+            pass
+    return load_fallback_scene()

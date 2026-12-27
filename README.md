@@ -21,24 +21,31 @@ mkdocs serve
 ```
 schema/
   scene.schema.json                  DSL v0 as JSON Schema (shared by both sides)
-  templates/stack_tower.manifest.json  anchors, required anchors, tour paths, max stations, layout
-fixtures/
-  stack_tower.recursion_fact4.json   gold scene: the single source of truth for Python and Kotlin
+  templates/<id>.manifest.json       anchors, required anchors, tour paths, max stations, layout
+fixtures/<id>.<name>.json            gold scenes: the single source of truth for Python and Kotlin
 service/                             Python FastAPI service: see service/README.md
 app/                                 Kotlin PICO app (Spatial SDK 6.3.4 + SpatialUI): see app/README.md (written, not yet built/run)
 docs/                                documentation site (MkDocs)
 ```
 
-## Run the service (Issue #1)
+W2 templates with a manifest and a gold fixture: `stack_tower` (recursion), `halving_hall`
+(binary search) and `room_network` (graph search). The other five land in W6.
+
+## Run the service
 
 ```bash
 cd service && python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]" && pytest
 uvicorn sia_service.main:app --port 8000
-curl -X POST localhost:8000/scenes     # envelope with source "fallback"
+curl -X POST localhost:8000/scenes -H 'content-type: application/json' -d '{"prompt":"How does recursion work?"}'
 ```
 
-`POST /scenes` loads `fixtures/stack_tower.recursion_fact4.json` (validated against the schema and
-manifest) and wraps it in the response envelope. The app bundles the same fixture as an asset, so it
-runs without the backend. It renders the tower and steps through the stations with a caption panel (label + `say`).
+`POST /scenes` runs the planner pipeline: router → RAG → schema-constrained LLM → validator (one
+repair retry) → fallback, and always returns a valid scene. `source` tells you how it was made
+(`generated`, `repaired` or `fallback`). Without `PLANNER_API_KEY` the service stays offline and
+returns the curated fallback. Evals live in `service/evals/prompts.txt`; see
+[service/README.md](service/README.md).
+
+The app bundles the same fixtures as assets, so it runs without the backend. It renders the tower
+and steps through the stations with a caption panel (label + `say`).
 See [app/README.md](app/README.md) for what was verified and [app/PICO_SDK_NOTES.md](app/PICO_SDK_NOTES.md) for SDK facts.

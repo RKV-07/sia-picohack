@@ -1,0 +1,34 @@
+{
+  "props": [
+    {
+      "slug": "lib:brass_elevator",
+      "templates": ["stack_tower"],
+      "description": "Small brass elevator platform placed on a floor anchor; a neutral decoration for recursion scenes."
+    },
+    {
+      "slug": "lib:floor_lamp",
+      "templates": ["stack_tower", "halving_hall", "room_network"],
+      "description": "Warm floor lamp that marks a station; works in any template."
+    },
+    {
+      "slug": "lib:number_plaque",
+      "templates": ["halving_hall", "stack_tower"],
+      "description": "Small numbered plaque for a door or floor; decoration only."
+    },
+    {
+      "slug": "lib:door_frame",
+      "templates": ["halving_hall"],
+      "description": "Wooden door frame for a corridor door anchor."
+    },
+    {
+      "slug": "lib:room_beacon",
+      "templates": ["room_network"],
+      "description": "Glowing beacon that marks a room anchor as visited."
+    },
+    {
+      "slug": "lib:signpost",
+      "templates": ["room_network", "halving_hall"],
+      "description": "Simple signpost that points toward the next station."
+    }
+  ]
+}

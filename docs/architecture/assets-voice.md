@@ -2,32 +2,6 @@
 
 Stage 4. Generates the only non-text assets: 3D props (Tripo) and narration (TTS).
 
-!!! info "Status"
-    The cache, lookup and file routes exist in `service/src/sia_service/stage4/`. Real Tripo and TTS
-    providers are not written yet, and `POST /scenes` still returns an empty `assets` map.
-
-```mermaid
-flowchart LR
-  S[Validated scene] --> P[prepare_assets]
-  P -- missing --> G[Tripo / TTS provider]
-  G --> C[(Asset cache)]
-  P -- cached --> C
-  C --> M[assets map in the envelope]
-  C --> R[GET /assets/...]
-```
-
-## What crosses the boundary
-
-The [response envelope](scene-dsl.md#response-envelope-service-client) maps each asset to a URL:
-
-| Key | Points to | When it is absent |
-|---|---|---|
-| `tripo:<slug>` | `/assets/props/<slug>.glb` | Client shows a placeholder primitive |
-| `audio:<station index>` | `/assets/audio/<key>.mp3` | Client shows the caption only |
-
-`lib:` props ship inside the client, so they never appear in the map. A provider failure is logged
-and removes only that asset; the scene is still returned.
-
 ## Props (Tripo)
 
 !!! tip "Props are decoration, never meaning"
@@ -35,30 +9,47 @@ and removes only that asset; the scene is still returned.
     Tripo latency and quota failures harmless.
 
 - **Pre-generated library** of common props per template, cached and shipped.
-- **Cache key:** lower-case prop slug → GLB. Never generate the same slug twice.
+- **Cache key:** normalized prop slug → GLB. Never generate the same slug twice.
 - **Primitive first, hot-swap later:** the client renders a placeholder primitive immediately and swaps in the GLB when it arrives.
 - Post-process: scale normalization and a polygon budget for emulator performance (numbers TBD).
 
 ## Narration (TTS)
 
 - One audio clip per station from `say`.
-- **Cache key:** SHA-256 of the exact voice id and the line, with whitespace collapsed. Voice ids are case-sensitive.
+- Cache key: hash(voice + text).
 - Captions come from the same `say` text, so captions and audio never disagree.
 - Showcase scenes ship with **pre-rendered audio** (offline demo during judging).
 
-## Using it from the service
+## Envelope `assets` map (implemented in `service/src/sia_service/assets.py`)
 
-- `lookup_assets(scene)` only reads the cache, so it is safe inside a request.
-- `prepare_assets(scene, props, voices)` generates what is missing first. It can be slow.
-- `app.include_router(router)` from `sia_service.stage4.routes` serves the files.
-- `python -m sia_service.stage4 status <scene.json>` lists what is cached or missing, for checking
-  showcase scenes before an offline demo. It exits with 1 if anything is missing.
+`resolve_assets(scene, tripo, tts)` fills the envelope `assets` object:
 
-| Environment variable | Default | Purpose |
-|---|---|---|
-| `SIA_ASSET_CACHE_DIR` | `.cache/assets` in the repo | Where files are stored |
-| `SIA_PUBLIC_BASE_URL` | `http://localhost:8000` | Start of every asset URL; must be reachable from the emulator |
-| `SIA_TTS_VOICE` | `default` | Voice id passed to the TTS provider |
+- `tripo:<slug>` → GLB URL, resolved through the Tripo provider. `lib:<slug>` props are built into
+  the client and need no URL.
+- `audio:<station index>` → narration clip URL, one per station.
+- Missing or failed provider calls are skipped (props fall back to primitives, text stays the
+  caption), so asset problems never fail a scene. With the default `NullTripo` / `NullTTS` the map
+  is `{}`.
+- Asset resolution is bounded by the orchestrator's remaining time budget and is counted in
+  `latency_ms`; if a provider is still running when the budget runs out, the scene ships without
+  asset links.
+
+## Providers (implemented)
+
+- `CachedTripoProvider` (`providers/tripo.py`): cache first (`tripo_<slug>.glb` in the asset cache),
+  otherwise a remote Tripo text-to-model call when `TRIPO_API_KEY` is set; any failure is omitted.
+- `CachedTTSProvider` (`providers/tts.py`): cache first (`tts_<hash>.mp3`, hash of voice + text),
+  otherwise an OpenAI-compatible `/audio/speech` call when `TTS_API_KEY` is set.
+- **Cache-only request path:** `POST /scenes` uses `CachedTripoProvider.from_cache()` and
+  `CachedTTSProvider.from_cache()`, so it only links files already in the cache and never waits on
+  remote generation. `scripts/build_showcase.py` uses the key-enabled `from_env()` providers to
+  generate missing props/audio offline and fill the cache.
+- `cache.py`: `DiskCache` under `SIA_CACHE_DIR` / `SIA_SHOWCASE_DIR` / `service/.cache`; URLs are
+  `SIA_PUBLIC_BASE_URL + /assets/<file>` (relative `/assets/<file>` by default; the app resolves
+  relative URLs against its service base URL). `GET /assets/<file>` serves the cache so showcase
+  scenes work offline with no API key.
+- `scripts/build_showcase.py` pre-populates the cache for the curated showcase scenes (with keys)
+  and reuses the cache offline.
 
 ## Open questions
 
