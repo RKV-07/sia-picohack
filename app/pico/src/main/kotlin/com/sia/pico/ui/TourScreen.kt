@@ -23,20 +23,23 @@ import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.foundation.content.SpatialView
 import com.pico.spatial.ui.foundation.layout.requiredDepth
-import com.sia.core.GenerationResult
+import com.sia.core.AppFlow
+import com.sia.core.Cancellation
 import com.sia.core.HttpGenerationClient
 import com.sia.core.SceneBundle
+import com.sia.core.SceneComponent
 import com.sia.core.SceneEnvelope
 import com.sia.core.SceneGenerator
-import com.sia.core.SceneLoader
+import com.sia.core.SceneLayout
+import com.sia.core.Screen
 import com.sia.core.TemplateManifest
-import com.sia.core.TowerComponent
-import com.sia.core.TowerLayout
+import com.sia.pico.scene.CompiledScene
 import com.sia.pico.scene.TourState
-import com.sia.pico.scene.TowerScene
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.concurrent.thread
 
 /** Where the generation service runs (10.0.2.2 is the host machine from the Android/PICO emulator). */
 private const val DEFAULT_SERVICE_URL = "http://10.0.2.2:8000"
@@ -48,73 +51,91 @@ private val EXAMPLE_PROMPTS = listOf(
     "How does breadth-first search work?",
 )
 
-private sealed interface ScreenState {
-    data object Prompt : ScreenState
-    data class Generating(val prompt: String) : ScreenState
-    data class Tour(val envelope: SceneEnvelope, val manifest: TemplateManifest, val note: String? = null) : ScreenState
-    data class Error(val prompt: String, val message: String) : ScreenState
+/** Scenes per picker page, so the list always fits the window without scrolling. */
+private const val SCENES_PER_PAGE = 5
+
+private class PickerEntry(val name: String, val title: String, val result: SceneBundle.Result)
+
+private class PendingRequest(val job: Job, val cancellation: Cancellation) {
+    fun cancel() {
+        job.cancel()
+        // Closing a socket is I/O: keep it off the UI thread.
+        thread { cancellation.cancel() }
+    }
 }
 
-/** Prompt panel -> HTTP `/scenes` -> tour, with the bundled fixture as an offline showcase. */
+/** Prompt panel -> HTTP `/scenes` -> tour, or scene picker -> tour for the bundled fixtures. */
 @Composable
 fun TourScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val bundle = remember {
-        SceneBundle.load({ name -> context.assets.open(name).bufferedReader(Charsets.UTF_8).use { it.readText() } })
+    val readAsset: (String) -> String = remember {
+        { name ->
+            context.assets.open(SceneBundle.assetPath(name)).bufferedReader(Charsets.UTF_8).use { it.readText() }
+        }
     }
-    val readManifest: (String) -> TemplateManifest = remember {
-        { templateId ->
-            if (!Regex("^[a-z][a-z0-9_]*$").matches(templateId)) {
-                throw IllegalArgumentException("Bad template id $templateId")
-            }
-            val name = SceneBundle.manifestAssetName(templateId)
-            SceneLoader.parseManifest(context.assets.open(name).bufferedReader(Charsets.UTF_8).use { it.readText() })
+    val entries = remember {
+        SceneBundle.list { directory -> context.assets.list(directory)?.toList().orEmpty() }.map { name ->
+            val result = SceneBundle.load(readAsset, name)
+            val title = if (result is SceneBundle.Result.Loaded) result.scene.concept else "$name (unavailable)"
+            PickerEntry(name, title, result)
         }
     }
     val generator: SceneGenerator = remember {
-        HttpGenerationClient(baseUrl = DEFAULT_SERVICE_URL, readManifest = readManifest)
+        HttpGenerationClient(
+            baseUrl = DEFAULT_SERVICE_URL,
+            readManifest = { templateId -> SceneBundle.readManifest(readAsset, templateId) },
+        )
     }
     val scope = rememberCoroutineScope()
-    var state by remember { mutableStateOf<ScreenState>(ScreenState.Prompt) }
+    var flow by remember { mutableStateOf(AppFlow()) }
+    var pending by remember { mutableStateOf<PendingRequest?>(null) }
+    DisposableEffect(Unit) { onDispose { pending?.cancel() } }
 
     fun generate(text: String) {
-        val trimmed = text.trim()
-        if (trimmed.isEmpty()) return
-        state = ScreenState.Generating(trimmed)
-        scope.launch {
-            state = withContext(Dispatchers.IO) {
-                when (val result = generator.generate(trimmed)) {
-                    is GenerationResult.Success -> ScreenState.Tour(result.envelope, result.manifest)
-                    is GenerationResult.Failure -> ScreenState.Error(trimmed, result.message)
-                }
-            }
+        val next = flow.startGeneration(text)
+        if (next === flow) return
+        val request = next.screen as? Screen.Generating ?: return
+        flow = next
+        val cancellation = Cancellation()
+        val job = scope.launch {
+            val result = withContext(Dispatchers.IO) { generator.generate(request.prompt, cancellation) }
+            flow = flow.finishGeneration(request.ticket, result)
         }
+        pending = PendingRequest(job, cancellation)
     }
 
-    when (val current = state) {
-        is ScreenState.Prompt -> PromptPanel(
+    fun cancelGeneration() {
+        pending?.cancel()
+        pending = null
+        flow = flow.cancelGeneration()
+    }
+
+    when (val current = flow.screen) {
+        is Screen.Prompt -> PromptPanel(
             onGenerate = ::generate,
-            onShowcase = {
-                if (bundle is SceneBundle.Result.Loaded) {
-                    val envelope = SceneEnvelope(
-                        scene = bundle.scene,
-                        assets = emptyMap(),
-                        source = "fallback",
-                        traceId = "offline-showcase",
-                    )
-                    state = ScreenState.Tour(envelope, bundle.manifest, note = "Offline showcase scene")
-                }
-            },
-            showcaseAvailable = bundle is SceneBundle.Result.Loaded,
+            onShowcase = { flow = flow.openPicker() },
+            showcaseAvailable = entries.isNotEmpty(),
             modifier = modifier.padding(32.dp),
         )
 
-        is ScreenState.Generating -> Column(modifier.padding(32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        is Screen.Picker -> ScenePicker(
+            entries = entries,
+            error = current.error,
+            onSelect = { flow = flow.select(it.result) },
+            onBack = { flow = flow.showPrompt() },
+            modifier = modifier.padding(32.dp),
+        )
+
+        is Screen.Generating -> Column(modifier.padding(32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Building your scene…", style = PicoTheme.typography.titleLarge)
             Text("Prompt: \"${current.prompt}\"", style = PicoTheme.typography.bodyMedium)
+            Button(
+                onClick = ::cancelGeneration,
+                modifier = Modifier.semantics { contentDescription = "cancel_generation_button" },
+            ) { Text("Cancel") }
         }
 
-        is ScreenState.Error -> Column(modifier.padding(32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        is Screen.Failed -> Column(modifier.padding(32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Could not generate the scene", style = PicoTheme.typography.titleLarge)
             Text(current.message, style = PicoTheme.typography.bodyMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -123,19 +144,55 @@ fun TourScreen(modifier: Modifier = Modifier) {
                     modifier = Modifier.semantics { contentDescription = "retry_button" },
                 ) { Text("Retry") }
                 Button(
-                    onClick = { state = ScreenState.Prompt },
+                    onClick = { flow = flow.showPrompt() },
                     modifier = Modifier.semantics { contentDescription = "new_prompt_button" },
                 ) { Text("New prompt") }
             }
         }
 
-        is ScreenState.Tour -> TourContent(
+        is Screen.Tour -> TourContent(
             current.envelope,
             current.manifest,
             note = current.note,
-            onNewPrompt = { state = ScreenState.Prompt },
+            onNewPrompt = { flow = flow.showPrompt() },
+            onScenes = { flow = flow.openPicker() },
             modifier = modifier,
         )
+    }
+}
+
+@Composable
+private fun ScenePicker(
+    entries: List<PickerEntry>,
+    error: String?,
+    onSelect: (PickerEntry) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var page by remember { mutableStateOf(0) }
+    val pages = entries.chunked(SCENES_PER_PAGE)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text("Choose a scene", style = PicoTheme.typography.titleLarge)
+        if (error != null) Text(error, style = PicoTheme.typography.bodyMedium)
+        if (entries.isEmpty()) Text("No bundled scenes found.", style = PicoTheme.typography.bodyMedium)
+        pages.getOrNull(page).orEmpty().forEach { entry ->
+            Button(
+                onClick = { onSelect(entry) },
+                modifier = Modifier.semantics { contentDescription = "scene_${entry.name}" },
+            ) { Text(entry.title) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(
+                onClick = onBack,
+                modifier = Modifier.semantics { contentDescription = "picker_back_button" },
+            ) { Text("Back") }
+            if (pages.size > 1) {
+                Button(
+                    onClick = { page = (page + 1) % pages.size },
+                    modifier = Modifier.semantics { contentDescription = "picker_more_button" },
+                ) { Text("More scenes (${page + 1}/${pages.size})") }
+            }
+        }
     }
 }
 
@@ -172,29 +229,30 @@ private fun TourContent(
     manifest: TemplateManifest,
     note: String?,
     onNewPrompt: () -> Unit,
+    onScenes: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scene = envelope.scene
     val tour = remember(scene) { TourState(scene) }
-    val layout = remember(scene) { TowerLayout.build(scene, manifest) }
+    val layout = remember(scene, manifest) { SceneLayout.build(scene, manifest) }
     Row(modifier.padding(32.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-        TowerView(layout, stationIndex = { tour.index }, modifier = Modifier.weight(1f).fillMaxHeight())
-        CaptionPanel(scene.concept, tour, note, onNewPrompt, Modifier.width(440.dp))
+        SceneView(layout, stationIndex = { tour.index }, modifier = Modifier.weight(1f).fillMaxHeight())
+        CaptionPanel(scene.concept, tour, note, onNewPrompt, onScenes, Modifier.width(440.dp))
     }
 }
 
-/** Primitive-geometry tower inside a SpatialView. [stationIndex] is read inside `update` so state changes re-render. */
+/** Primitive-geometry scene inside a SpatialView. [stationIndex] is read inside `update` so state changes re-render. */
 @Composable
-private fun TowerView(layout: List<TowerComponent>, stationIndex: () -> Int, modifier: Modifier = Modifier) {
-    val tower = remember(layout) { TowerScene(layout) }
-    DisposableEffect(tower) { onDispose { tower.close() } }
+private fun SceneView(layout: List<SceneComponent>, stationIndex: () -> Int, modifier: Modifier = Modifier) {
+    val compiled = remember(layout) { CompiledScene(layout) }
+    DisposableEffect(compiled) { onDispose { compiled.close() } }
     SpatialView(
         modifier = modifier.requiredDepth(400.dp),
         initial = { content, _ ->
-            content.addEntity(tower.create())
-            tower.render(stationIndex())
+            content.addEntity(compiled.create())
+            compiled.render(stationIndex())
         },
-        update = { _, _ -> tower.render(stationIndex()) },
+        update = { _, _ -> compiled.render(stationIndex()) },
     )
 }
 
@@ -205,6 +263,7 @@ private fun CaptionPanel(
     tour: TourState,
     note: String?,
     onNewPrompt: () -> Unit,
+    onScenes: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val caption = tour.caption
@@ -230,6 +289,12 @@ private fun CaptionPanel(
                 enabled = tour.hasPrevious,
                 modifier = Modifier.semantics { contentDescription = "restart_button" },
             ) { Text("Restart") }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(
+                onClick = onScenes,
+                modifier = Modifier.semantics { contentDescription = "all_scenes_button" },
+            ) { Text("All scenes") }
             Button(
                 onClick = onNewPrompt,
                 modifier = Modifier.semantics { contentDescription = "new_prompt_button" },
