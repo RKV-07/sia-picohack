@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .assets import resolve_assets
-from .fallback import nearest_template, pick_fallback
+from .fallback import pick_fallback
 from .planner import plan_scene
 from .providers.llm import LLMError, LLMProvider
 from .providers.tripo import TripoProvider
@@ -128,17 +128,19 @@ def generate_scene(
     trace.template = template
     if template not in W2_TEMPLATES:
         trace.steps.append("out_of_domain")
-        return do_fallback(nearest_template(text) if text else None)
+        return do_fallback(route(text))  # nearest topic by keywords, as with no LLM
     if len(trace.steps) >= max_steps or _remaining(deadline) <= 0:
         return do_fallback(template, "budget exceeded before planning")
+    try:
+        schema, manifest = load_schema(), load_manifest(template)
+    except (OSError, ValueError) as exc:
+        return do_fallback(template, f"template unavailable: {exc}")
     trace.steps.append("plan")
     try:
         scene = plan_scene(text, template, llm, timeout=_remaining(deadline))
     except LLMError as exc:
         return do_fallback(template, f"planner failed: {exc}")
 
-    schema = load_schema()
-    manifest = load_manifest(template)
     errors = validate(scene, schema, manifest)
     if not errors:
         trace.steps.append("validate_ok")

@@ -84,7 +84,7 @@ def pick_fallback(template_id: str | None = None, prompt: str | None = None) -> 
     """Return a validated curated scene.
 
     Order: the routed template's fixture, then the nearest fixture to the prompt, then the default
-    showcase fixture. Broken or missing fixtures are skipped; raises FixtureError only if no
+    showcase fixture, then any other. Broken or missing fixtures are skipped; raises FixtureError only if no
     curated scene is readable at all.
     """
     candidates: list[str] = []
@@ -93,6 +93,7 @@ def pick_fallback(template_id: str | None = None, prompt: str | None = None) -> 
     if prompt:
         candidates.append(nearest_template(prompt))
     candidates.append(DEFAULT_TEMPLATE)
+    candidates.extend(paths.FIXTURES_BY_TEMPLATE)
 
     seen: set[str] = set()
     for candidate in candidates:

@@ -190,10 +190,14 @@ def _has_markdown(text: str) -> bool:
 
 
 def _non_latin_letters(text: str) -> list[str]:
-    """Letters whose Unicode name is not LATIN (e.g. CJK, Cyrillic, Greek)."""
+    """Letters whose Unicode name is not LATIN (e.g. CJK, Cyrillic, Greek).
+
+    Styled Latin letters used in maths, such as the superscript in ``O(2ⁿ)``, count as Latin.
+    """
     bad: list[str] = []
     for ch in text:
-        if ch.isalpha() and not unicodedata.name(ch, "").startswith("LATIN"):
+        plain = unicodedata.normalize("NFKC", ch)
+        if any(c.isalpha() and not unicodedata.name(c, "").startswith("LATIN") for c in plain):
             bad.append(ch)
     return bad
 
@@ -221,6 +225,8 @@ def content_errors(scene: dict) -> list[ValidationError]:
         if not text.strip():
             errors.append(ValidationError("empty_text", path, "text must not be empty"))
             return
+        if any("\ud800" <= ch <= "\udfff" for ch in text):  # half an emoji; cannot be sent as UTF-8
+            errors.append(ValidationError("invalid_text", path, "text contains a broken character"))
         if markdown and _has_markdown(text):
             errors.append(
                 ValidationError("markdown_in_say", path, "say must be plain narration, no markdown")

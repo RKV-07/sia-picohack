@@ -73,8 +73,9 @@ def get_asset(filename: str):
     """Serve a cached prop GLB or narration MP3 so scene ``assets`` URLs resolve offline."""
     if "/" in filename or "\\" in filename or filename.startswith("."):
         raise HTTPException(status_code=404, detail="not found")
-    path = cache.cache_dir() / filename
-    if not path.is_file():
+    load_env()  # the cache folder may be set in .env
+    path = cache.DiskCache().get(filename)
+    if path is None:
         raise HTTPException(status_code=404, detail="not found")
     return FileResponse(path)
 

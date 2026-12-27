@@ -37,7 +37,10 @@ _SYSTEM = (
 def _describe_templates() -> str:
     lines = []
     for tid in W2_TEMPLATES:
-        manifest = get_template_manifest(tid)
+        try:
+            manifest = get_template_manifest(tid)
+        except (OSError, ValueError):
+            continue  # skip a damaged template, as _keyword_route does
         lines.append(f"- {tid} ({manifest.get('name')}): {manifest.get('metaphor')}")
     return "\n".join(lines)
 

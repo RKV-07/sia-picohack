@@ -64,4 +64,4 @@ Kept small and curated: retrieval quality beats corpus size in one domain.
 - `orchestrator.py`: route -> plan -> validate -> (repair x1) -> fallback; `max_steps=8`,
   `timeout=60 s`; logs a `trace_id` and returns `source` = `generated` / `repaired` / `fallback`.
 - `providers/`: `llm.py` (`LLMProvider` interface, `HttpLLMProvider`, `FakeLLM`), `tripo.py` and
-  `tts.py` as no-op stubs for W3/W4. No API keys are needed for tests or offline runs.
+  `tts.py` (cache first, see [Assets & voice](assets-voice.md)). No API keys are needed for tests or offline runs.

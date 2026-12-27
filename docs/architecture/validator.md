@@ -45,6 +45,7 @@ assert the exact rule that fired.
 | `invalid_prop`, `invalid_anchor`, `invalid_tour_path` | pattern violations, or a `prop` ending in a newline |
 | `wrong_template`, `unknown_anchor`, `duplicate_anchor`, `missing_required_anchor`, `unknown_tour_path` | template-manifest rules |
 | `non_english_text` | text contains non-Latin letters |
+| `invalid_text` | text contains a broken character, such as half an emoji |
 
 `service/src/sia_service/validation.py` keeps the string-returning `validate_scene()` facade used by
 existing callers and tests.

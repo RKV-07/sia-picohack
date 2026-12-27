@@ -5,12 +5,15 @@ Cache key: ``hash(voice + text)``. A cache hit needs no API key.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import urllib.error
 import urllib.request
 from typing import Protocol, runtime_checkable
 
-from ..cache import DiskCache, asset_url, tts_filename
+from ..cache import DiskCache, asset_url, failure_reason, tts_filename
+
+log = logging.getLogger("sia_service")
 
 DEFAULT_TTS_BASE_URL = "https://api.openai.com/v1"
 DEFAULT_TTS_MODEL = "tts-1"
@@ -44,7 +47,7 @@ class TTSRemote:
         base_url: str | None = None,
         model: str | None = None,
     ):
-        self.api_key = api_key or os.environ.get("TTS_API_KEY", "")
+        self.api_key = (api_key or os.environ.get("TTS_API_KEY", "")).strip()
         self.base_url = (base_url or os.environ.get("TTS_BASE_URL", DEFAULT_TTS_BASE_URL)).rstrip("/")
         self.model = model or os.environ.get("TTS_MODEL", DEFAULT_TTS_MODEL)
 
@@ -77,7 +80,7 @@ class CachedTTSProvider:
         self.cache = cache or DiskCache()
         self.voice = voice or os.environ.get("TTS_VOICE", DEFAULT_TTS_VOICE)
         if remote is _AUTO:
-            remote = TTSRemote() if os.environ.get("TTS_API_KEY") else None
+            remote = TTSRemote() if os.environ.get("TTS_API_KEY", "").strip() else None
         self.remote = remote
 
     @classmethod
@@ -105,7 +108,8 @@ class CachedTTSProvider:
                 data = self.remote.speak(line, self.voice)
                 if data:
                     self.cache.put(filename, data)
-            except Exception:  # noqa: BLE001 - captions still carry the text
+            except Exception as exc:  # noqa: BLE001 - captions still carry the text
+                log.warning("no narration for line %d: %s", i, failure_reason(exc))
                 continue
             if data:
                 clips[f"audio:{i}"] = asset_url(filename)

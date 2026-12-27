@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import os
 import re
+import urllib.error
 import uuid
 from pathlib import Path
 
@@ -52,6 +53,13 @@ def asset_url(filename: str) -> str:
     """Public URL for a cached file, served by the service at ``/assets/<filename>``."""
     base = os.environ.get("SIA_PUBLIC_BASE_URL", "").rstrip("/")
     return f"{base}/assets/{filename}"
+
+
+def failure_reason(exc: Exception) -> str:
+    """Short reason for logs. Leaves out the message, which can quote the API key."""
+    if isinstance(exc, urllib.error.HTTPError):
+        return f"HTTP {exc.code}"
+    return type(exc).__name__
 
 
 class DiskCache:

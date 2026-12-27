@@ -74,7 +74,8 @@ def test_build_showcase_reads_keys_from_dotenv(dotenv, tmp_path, monkeypatch):
     spec = importlib.util.spec_from_file_location("build_showcase", SHOWCASE_SCRIPT)
     script = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(script)
-    result = script.build_showcase()
+    result, missing = script.build_showcase()
+    assert missing == 0
     assert result and all("audio:0" in assets for assets in result.values())
 
 
