@@ -30,7 +30,7 @@ fall back to the default).
 
 `fallback.pick_fallback(template_id, prompt)` is the Stage 3 safety net: it returns a validated
 curated scene, preferring the routed template's fixture, then the nearest fixture to the prompt,
-then the default showcase. `fallback.similarity()` is deterministic token overlap today and can be
+then the default showcase, then any other curated scene. `fallback.similarity()` is deterministic token overlap today and can be
 swapped for embeddings later.
 
 ## Pipeline (Issue #4)

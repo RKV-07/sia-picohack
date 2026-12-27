@@ -33,9 +33,12 @@ class ValidationError:
         return f"{self.path}: {self.message}"
 
 
-def load_json(path: Path) -> Any:
-    with path.open(encoding="utf-8") as fh:
-        return json.load(fh)
+def load_json(path: Path) -> dict[str, Any]:
+    """Read a JSON object. Raises OSError or ValueError when the file is missing or damaged."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError(f"{path.name} is not a JSON object")
+    return data
 
 
 def load_schema() -> dict:

@@ -113,4 +113,6 @@ class CachedTTSProvider:
                 continue
             if data:
                 clips[f"audio:{i}"] = asset_url(filename)
+            else:
+                log.warning("no narration for line %d: empty reply", i)
         return clips

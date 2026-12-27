@@ -181,20 +181,29 @@ def test_out_of_domain_reply_still_gets_the_nearest_topic(prompt):
     assert trace.template == "out_of_domain"
 
 
+@pytest.mark.parametrize("damage", ["{", "[]"])
 @pytest.mark.parametrize("damaged", ["halving_hall", "stack_tower"])
-def test_one_damaged_manifest_does_not_break_requests(damaged, repo_copy, fixtures, post):
-    (repo_copy / "schema" / "templates" / f"{damaged}.manifest.json").write_text("{", encoding="utf-8")
+def test_one_damaged_manifest_does_not_break_requests(damaged, damage, repo_copy, fixtures, post):
+    (repo_copy / "schema" / "templates" / f"{damaged}.manifest.json").write_text(damage, encoding="utf-8")
     response = post("recursion", FakeLLM([{"template": "stack_tower"}, fixtures["stack_tower"]]))
     assert response.status_code == 200
     assert response.json()["source"] == ("fallback" if damaged == "stack_tower" else "generated")
 
 
+@pytest.mark.parametrize("damage", ["{", "[]"])
 @pytest.mark.parametrize("prompt", ["", "explain recursion", "weather tomorrow"])
-def test_damaged_default_fixture_uses_another_backup_scene(prompt, repo_copy, post):
-    (repo_copy / "fixtures" / paths.DEFAULT_FIXTURE).write_text("{", encoding="utf-8")
+def test_damaged_default_fixture_uses_another_backup_scene(prompt, damage, repo_copy, post):
+    (repo_copy / "fixtures" / paths.DEFAULT_FIXTURE).write_text(damage, encoding="utf-8")
     response = post(prompt)
     assert response.status_code == 200
     assert response.json()["scene"]["template"] in ("halving_hall", "room_network")
+
+
+def test_damaged_schema_reports_scene_unavailable(repo_copy, post):
+    (repo_copy / "schema" / "scene.schema.json").write_text("{", encoding="utf-8")
+    response = post("explain recursion")
+    assert response.status_code == 500
+    assert response.json()["error"] == "scene_unavailable"
 
 
 # --- assets ----------------------------------------------------------------
@@ -292,3 +301,24 @@ def test_build_showcase_exit_code_shows_missing_clips(status, code, showcase, se
 
 def test_build_showcase_without_keys_is_not_an_error(showcase):
     assert showcase.main() == 0
+
+
+def test_build_showcase_counts_a_skipped_scene_as_missing(showcase, serve, monkeypatch, repo_copy, scene):
+    scene["stations"][0]["say"] = ""
+    (repo_copy / "fixtures" / paths.DEFAULT_FIXTURE).write_text(json.dumps(scene), encoding="utf-8")
+    url, _ = serve(lambda h, body: _send(h, b"mp3"))
+    monkeypatch.setenv("TTS_API_KEY", SECRET)
+    monkeypatch.setenv("TTS_BASE_URL", url)
+    assert showcase.main() == 1
+
+
+def test_build_showcase_says_when_the_voice_key_is_missing(showcase, monkeypatch, capsys):
+    monkeypatch.setenv("TRIPO_API_KEY", SECRET)
+    assert showcase.main() == 1
+    assert "TTS_API_KEY is not set" in capsys.readouterr().out
+
+
+def test_empty_provider_reply_is_logged(tmp_path, serve, caplog):
+    url, _ = serve(lambda h, body: _send(h, b""))
+    assert CachedTTSProvider(DiskCache(tmp_path), TTSRemote(SECRET, url), "nova").synthesize(["Hi."]) == {}
+    assert "empty reply" in caplog.text

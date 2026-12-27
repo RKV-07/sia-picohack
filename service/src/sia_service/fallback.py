@@ -55,7 +55,10 @@ def similarity(prompt: str, scene: dict[str, Any], manifest: dict[str, Any]) -> 
 
 def _curated_pool() -> list[tuple[str, dict[str, Any], dict[str, Any], dict[str, Any]]]:
     """(template_id, scene, manifest, schema) for every readable curated fixture."""
-    schema = load_schema()
+    try:
+        schema = load_schema()
+    except (OSError, ValueError):
+        return []
     pool = []
     for template_id in paths.FIXTURES_BY_TEMPLATE:
         try:

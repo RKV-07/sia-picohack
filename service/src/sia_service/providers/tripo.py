@@ -135,4 +135,6 @@ class CachedTripoProvider:
                 continue
             if data:
                 resolved[slug] = asset_url(filename)
+            else:
+                log.warning("no prop for %s: empty reply", slug)
         return resolved

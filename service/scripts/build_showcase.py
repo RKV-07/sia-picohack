@@ -34,12 +34,13 @@ def build_showcase() -> tuple[dict[str, dict[str, str]], int]:
     for template_id in paths.FIXTURES_BY_TEMPLATE:
         scene = load_json(paths.template_fixture_path(template_id))
         manifest = load_manifest(template_id)
+        wanted = len(prop_slugs(scene)) + len(narration_lines(scene))
         errors = validate_scene(scene, schema, manifest)
         if errors:
             print(f"skip {template_id}: invalid fixture: {'; '.join(errors)}")
+            missing += wanted
             continue
         result[template_id] = resolve_assets(scene, tripo=tripo, tts=tts)
-        wanted = len(prop_slugs(scene)) + len(narration_lines(scene))
         missing += wanted - len(result[template_id])
         print(f"{template_id}: {len(result[template_id])} of {wanted} assets")
     return result, missing
@@ -48,6 +49,8 @@ def build_showcase() -> tuple[dict[str, dict[str, str]], int]:
 def main() -> int:
     _, missing = build_showcase()
     has_key = any(os.environ.get(name, "").strip() for name in ("TRIPO_API_KEY", "TTS_API_KEY"))
+    if missing and not os.environ.get("TTS_API_KEY", "").strip():
+        print("TTS_API_KEY is not set, so missing narration was not generated")
     return 1 if missing and has_key else 0
 
 
