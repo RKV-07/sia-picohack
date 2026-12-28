@@ -54,7 +54,7 @@ class CoreTest {
     }
 
     @Test fun layoutMapsEachStationToItsAnchor() {
-        val layout = TowerLayout.build(scene, manifest)
+        val layout = SceneLayout.build(scene, manifest)
         assertEquals(manifest.anchors.size, layout.size)
         assertEquals(listOf(0, 1, 2, null, null, 3), layout.map { it.stationIndex })
         assertNull(layout.first { it.anchor == "floor_4" }.stationIndex)

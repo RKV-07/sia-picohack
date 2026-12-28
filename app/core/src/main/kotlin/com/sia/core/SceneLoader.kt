@@ -60,6 +60,7 @@ object SceneLoader {
         if (m.anchorDefinitions.values.map { it.order }.toSet().size != m.anchors.size) fail("Duplicate anchor order")
         m.anchorDefinitions.forEach { (a, d) ->
             if (d.position.size != 3 || d.size.size != 3) fail("Anchor $a needs 3-component position and size")
+            if ((d.position + d.size).any { !it.isFinite() }) fail("Anchor $a has a non-finite number")
             if (d.size.any { it <= 0.0 }) fail("Anchor $a has non-positive size")
         }
         return m

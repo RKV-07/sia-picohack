@@ -14,7 +14,8 @@ sealed interface GenerationResult {
 
 /** Anything that turns a prompt into a scene (HTTP in the app, fake in tests). */
 interface SceneGenerator {
-    fun generate(prompt: String): GenerationResult
+    /** Cancelling aborts the request; the returned result is then a failure to be ignored. */
+    fun generate(prompt: String, cancellation: Cancellation = Cancellation()): GenerationResult
 }
 
 @Serializable
@@ -42,20 +43,25 @@ class HttpGenerationClient(
     private val lenient = Json { ignoreUnknownKeys = true }
     private val strict = Json { ignoreUnknownKeys = false }
 
-    override fun generate(prompt: String): GenerationResult {
+    override fun generate(prompt: String, cancellation: Cancellation): GenerationResult {
         return try {
+            if (cancellation.isCancelled) return GenerationResult.Failure(CANCELLED)
+            val requestBody = strict.encodeToString(SceneRequestBody.serializer(), SceneRequestBody(prompt))
+                .toByteArray(Charsets.UTF_8)
             val connection = (URL("$baseUrl/scenes").openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = connectTimeoutMs
                 readTimeout = readTimeoutMs
                 doOutput = true
+                // Streaming mode stops HttpURLConnection from silently re-sending an aborted POST.
+                setFixedLengthStreamingMode(requestBody.size)
                 setRequestProperty("Content-Type", "application/json")
                 setRequestProperty("Accept", "application/json")
             }
             try {
-                connection.outputStream.use { out ->
-                    out.write(strict.encodeToString(SceneRequestBody.serializer(), SceneRequestBody(prompt)).toByteArray(Charsets.UTF_8))
-                }
+                cancellation.onCancel { connection.disconnect() }
+                connection.outputStream.use { it.write(requestBody) }
+                if (cancellation.isCancelled) return GenerationResult.Failure(CANCELLED)
                 val code = connection.responseCode
                 val stream = if (code in 200..299) connection.inputStream else connection.errorStream
                 val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
@@ -97,6 +103,10 @@ class HttpGenerationClient(
                 else -> "$baseUrl/$url"
             }
         }
+
+    private companion object {
+        const val CANCELLED = "Generation cancelled"
+    }
 
     private fun errorDetail(body: String): String {
         if (body.isBlank()) return ""
