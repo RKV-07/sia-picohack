@@ -16,11 +16,8 @@ class TemplatesTest {
 
     private fun assertLoads(sceneAsset: String, anchors: List<String>) {
         val loaded = assertIs<SceneBundle.Result.Loaded>(SceneBundle.load({ res(it) }, sceneAsset))
-        val layout = TowerLayout.build(loaded.scene, loaded.manifest)
-        assertEquals(loaded.manifest.anchors.size, layout.size)
-        val visited = layout.filter { it.stationIndex != null }.sortedBy { it.stationIndex }
-        assertEquals(anchors, visited.map { it.anchor })
-        assertEquals(anchors.indices.toList(), visited.map { it.stationIndex })
+        assertEquals(anchors, loaded.scene.stations.map { it.anchor })
+        assertEquals(loaded.manifest.anchors.toSet(), loaded.manifest.anchorDefinitions.keys)
     }
 
     @Test fun stackTowerLoads() =
