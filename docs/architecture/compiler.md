@@ -101,6 +101,10 @@ The generation service also requires the id in the `template` enum of `schema/sc
 
 - In a scene that is not turned, a part can sit directly behind another when viewed straight on
   (`room_f` behind `room_c` in Room Network).
+- Halving Hall does not dim the discarded half: scene format v0 has no per-station highlight field.
+  Doors that no station names are dark for the whole tour.
+- Halving Hall is about 17 m long, so it is drawn much smaller than the other two scenes.
+- Room connections are not drawn.
 - Not implemented yet: route-map and progress panels, gaze and pinch gestures, props, narration
   audio, and life-size scale.
 

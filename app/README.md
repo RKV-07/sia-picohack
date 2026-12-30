@@ -4,8 +4,8 @@ Client for stages 5–8 of the pipeline. Gradle multi-project:
 
 | Module | What | Status |
 |---|---|---|
-| `:core` | Plain-JVM logic: DSL models, strict parser + validation, `StationNavigator`, `TowerLayout`, `SceneBundle` | Unit tests pass in CI |
-| `:pico` | The PICO app: Spatial SDK + SpatialUI in `PicoTheme`, primitive 3D tower, caption panel, Next/Back/Restart buttons | **Compiles in CI, not yet run in the emulator** |
+| `:core` | Plain-JVM logic: DSL models, strict parser + validation, `StationNavigator`, `SceneLayout`, `SceneFit`, `SceneBundle` | Unit tests pass in CI |
+| `:pico` | The PICO app: Spatial SDK + SpatialUI in `PicoTheme`, generic primitive scene, scene picker, caption panel, Next/Back/Restart buttons | **Compiles in CI, not yet run in the emulator** |
 
 Spatial SDK **6.3.4**, Gradle 8.13, AGP 8.13.2, Kotlin 2.1.20, JDK 21: all taken from real PICO sample projects.
 See **[PICO_SDK_NOTES.md](PICO_SDK_NOTES.md)** for versions, sources, emulator/Linux findings and the
@@ -17,12 +17,13 @@ evidence for every SDK call.
    (`syncSceneAssets` in `pico/build.gradle.kts`). There is one committed copy of each file; the
    same files are what the Python service returns.
 2. `TourScreen` starts on a **prompt panel**: pick an example prompt (or "Open offline showcase"
-   to use the bundled fixture with no backend). A prompt calls `HttpGenerationClient`
+   to pick one of the three bundled scenes with no backend). A prompt calls `HttpGenerationClient`
    (`:core`) → `POST /scenes` on `http://10.0.2.2:8000` (the host machine from the emulator) and
    validates the envelope against the template manifest. Relative asset URLs (`/assets/<file>`) are
    resolved against that service base URL, so links work without `SIA_PUBLIC_BASE_URL` on the server.
-3. `TowerLayout` maps each manifest anchor to a box; `TowerScene` draws one primitive cylinder per anchor
-   (current = amber, visited = blue, upcoming = grey, anchors no station uses = dark).
+3. `SceneLayout` maps each manifest anchor to a box, `SceneFit` centres and scales it, and
+   `CompiledScene` draws one primitive cylinder per anchor (current = amber, visited = blue,
+   upcoming = grey or red for a roof, anchors no station uses = dark). No code branches on a template id.
 4. `CaptionPanel` shows the current station's `label` and `say`; **Next station / Back / Restart /
    New prompt** (SpatialUI `Button`s, pressable by controller ray or hand pinch) call `TourState`,
    which wraps `StationNavigator`.
@@ -63,12 +64,28 @@ SDK). Gradle checks: 2026-12-25, GitHub Actions `ubuntu-latest`, JDK 21. Emulato
 Compiling does not show that the scene looks right: treat `:pico` as **unverified at runtime** until the
 emulator run. It may need the tuning items in `PICO_SDK_NOTES.md` (scale, planar vs volumetric).
 
+### W2 integration check (issue #12), 2026-12-30
+
+Host: **Ubuntu 24.04 x86_64** sandbox. Emulator version: **none**.
+
+| Verification task | Actual result | Limitations |
+|---|---|---|
+| `pytest service/tests` | ✅ 251 passed, Python 3.12.3 | |
+| `mkdocs build --strict` | ✅ passes | |
+| Template ids in `pico/src/main` (`grep`) | ✅ no matches | |
+| `./gradlew :core:test :pico:assembleDebug` locally | ⛔ NOT RUN | Maven Central, Google Maven, Gradle and PICO repositories unreachable, no Android SDK. CI runs it on the pull request |
+| `:core` compiled and tested **outside Gradle** | ✅ 45/45 pass | Kotlin 2.1.20, serialization 1.7.3 built from source, JUnit console 1.9.1. Not a Gradle pass |
+| Emulator install, three scenes, Back / Next / Restart, screenshots | ⛔ NOT VERIFIED | No emulator, no `adb`, no `/dev/kvm` |
+
+To finish #9 and #12 on a machine with the PICO Emulator: install the APK, open the offline showcase,
+step through each of the three scenes, try Back, Next and Restart, and attach a screenshot of each.
+
 ## Layout
 
 ```
-core/src/main/kotlin/com/sia/core/   Scene, TemplateManifest, SceneLoader, SceneBundle, StationNavigator, TowerLayout, GenerationClient
-core/src/test/kotlin/com/sia/core/   CoreTest, EdgeCaseTest, GenerationClientTest (read ../../fixtures and ../../schema/templates directly)
-pico/src/main/kotlin/com/sia/pico/   Main, platform/, scene/{TowerScene,TourState}, ui/TourScreen
+core/src/main/kotlin/com/sia/core/   Scene, TemplateManifest, SceneLoader, SceneBundle, SceneLayout, SceneFit, Primitives, StationNavigator, AppFlow, GenerationClient
+core/src/test/kotlin/com/sia/core/   AppFlowTest, CoreTest, EdgeCaseTest, GenerationClientTest, SceneCompilerTest (read ../../fixtures and ../../schema/templates directly)
+pico/src/main/kotlin/com/sia/pico/   Main, platform/, scene/{CompiledScene,TourState}, ui/TourScreen
 pico/src/main/AndroidManifest.xml    planar WindowContainer config + INTERNET permission
 gradlew, gradle/wrapper/             standard Gradle 8.13 wrapper (from the pico-cli template)
 ```
@@ -78,4 +95,4 @@ gradlew, gradle/wrapper/             standard Gradle 8.13 wrapper (from the pico
 Start the Python service on the host (`uvicorn sia_service.main:app --port 8000`), then run the app in
 the PICO Emulator. Pick a prompt on the prompt panel; the app calls `POST /scenes`, validates the
 responded scene envelope, and opens the walkable tour. Without the service running, use "Open offline
-showcase" to walk the bundled Stack Tower fixture.
+showcase" to walk any of the bundled scenes.
