@@ -10,7 +10,7 @@ flowchart LR
   F[scene.json] --> L[SceneLoader<br/>parse + check]
   M[template manifest] --> L
   L --> S[SceneLayout<br/>one component per anchor]
-  S --> FIT[SceneFit<br/>bounds, centre, turn, scale]
+  S --> FIT[SceneFit<br/>arrange, centre, scale]
   FIT --> R[CompiledScene<br/>PrimitiveCatalog + SDK entities]
 ```
 
@@ -31,11 +31,15 @@ Every anchor produces one component. An anchor that a station names is drawn as 
 
 ## Bounds, centring and scale
 
-1. The bounds are the minimum and maximum of `position ± size / 2` over all components, on x, y and z.
-2. The centre of the bounds moves to the origin.
-3. A scene more than twice as deep (z) as it is wide (x) is a corridor. It is turned 90° about the
-   y axis, so that increasing z runs left to right. Without this, the parts of a straight corridor
-   hide behind each other. Halving Hall is turned; Stack Tower and Room Network are not.
+1. A scene more than twice as deep (z) as it is wide (x) is a corridor. It is laid out so that
+   increasing z runs left to right, and each part keeps facing the viewer. If parts would then touch,
+   the whole corridor is turned 90° about the y axis instead. Halving Hall is laid out this way;
+   Stack Tower and Room Network are not.
+2. If more than half of a part is behind another one, every part is raised in proportion to its depth,
+   like rows of seats, just enough to show it (at most 1 m per metre). This applies to Room Network,
+   where `room_f` stands behind `room_c`.
+3. The bounds are the minimum and maximum of `position ± size / 2` over all placed parts, on x, y and
+   z. Their centre moves to the origin.
 4. One uniform scale fits the scene into a view box of 0.56 × 0.56 × 0.56 content units, capped at
    0.25. Stack Tower gets exactly 0.25.
 
@@ -99,8 +103,6 @@ The generation service also requires the id in the `template` enum of `schema/sc
 
 ## Current limits
 
-- In a scene that is not turned, a part can sit directly behind another when viewed straight on
-  (`room_f` behind `room_c` in Room Network).
 - Halving Hall does not dim the discarded half: scene format v0 has no per-station highlight field.
   Doors that no station names are dark for the whole tour.
 - Halving Hall is about 17 m long, so it is drawn much smaller than the other two scenes.
