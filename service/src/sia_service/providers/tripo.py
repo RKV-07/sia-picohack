@@ -5,16 +5,22 @@ primitive placeholder. A cache hit needs no API key (offline showcase).
 """
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import time
 import urllib.error
 import urllib.request
-from typing import Any, Protocol, runtime_checkable
+from typing import Any, Callable, Protocol, TypeVar, runtime_checkable
 
 from ..cache import DiskCache, asset_url, tripo_filename
 
 DEFAULT_TRIPO_BASE_URL = "https://api.tripo3d.ai/v2/openapi"
+
+# Where a finished task may put its model, best first (``base_model`` has no texture).
+MODEL_FIELDS = ("pbr_model", "model", "base_model")
+
+_T = TypeVar("_T")
 
 # Marker for "build the remote client from env when its key is set". Pass ``remote=None`` to
 # construct a cache-only provider explicitly.
@@ -33,6 +39,18 @@ class NullTripo:
 
     def resolve(self, prop_slugs: list[str]) -> dict[str, str]:
         return {}
+
+
+def _is_temporary(exc: Exception) -> bool:
+    """Whether asking again may work: rate limits, server errors and dropped connections."""
+    if isinstance(exc, urllib.error.HTTPError):
+        return exc.code in (408, 425, 429) or exc.code >= 500
+    return True
+
+
+def _model_url(data: dict[str, Any]) -> str | None:
+    output = data.get("output") or {}
+    return next((output[name] for name in MODEL_FIELDS if output.get(name)), None) or data.get("model_url")
 
 
 class TripoRemote:
@@ -68,8 +86,27 @@ class TripoRemote:
             raise ValueError("unexpected Tripo response")
         return body
 
+    def _keep_trying(self, call: Callable[[], _T], deadline: float) -> _T:
+        """Repeat a read-only ``call`` after temporary errors, until ``deadline``."""
+        while True:
+            try:
+                return call()
+            except (OSError, http.client.HTTPException) as exc:  # URLError and timeouts are OSErrors
+                if not _is_temporary(exc) or time.monotonic() + self.poll_interval >= deadline:
+                    raise
+            time.sleep(self.poll_interval)
+
+    @staticmethod
+    def _download(url: str) -> bytes:
+        with urllib.request.urlopen(url, timeout=60) as response:
+            return response.read()
+
     def generate(self, slug: str) -> bytes:
-        """Generate a GLB for ``slug`` (``tripo:brass_elevator``) and return its bytes."""
+        """Generate a GLB for ``slug`` (``tripo:brass_elevator``) and return its bytes.
+
+        The task is submitted once and never repeated, because each submission can cost credits.
+        Only the status checks and the download are retried.
+        """
         if not self.api_key:
             raise RuntimeError("TRIPO_API_KEY is not set")
         prompt = slug.split(":", 1)[-1].replace("_", " ")
@@ -79,15 +116,14 @@ class TripoRemote:
             raise RuntimeError(f"Tripo did not return a task_id: {task}")
         deadline = time.monotonic() + self.timeout
         while time.monotonic() < deadline:
-            status = self._request("GET", f"/task/{task_id}")
+            status = self._keep_trying(lambda: self._request("GET", f"/task/{task_id}"), deadline)
             data = status.get("data") or {}
             state = data.get("status")
             if state == "success":
-                glb_url = ((data.get("output") or {}).get("pbr_model") or data.get("model_url"))
+                glb_url = _model_url(data)
                 if not glb_url:
                     raise RuntimeError("Tripo finished without a model URL")
-                with urllib.request.urlopen(glb_url, timeout=60) as response:
-                    return response.read()
+                return self._keep_trying(lambda: self._download(glb_url), deadline)
             if state in {"failed", "cancelled", "banned", "expired"}:
                 raise RuntimeError(f"Tripo task {state}")
             if self.poll_interval:

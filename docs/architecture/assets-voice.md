@@ -38,6 +38,8 @@ Stage 4. Generates the only non-text assets: 3D props (Tripo) and narration (TTS
 
 - `CachedTripoProvider` (`providers/tripo.py`): cache first (`tripo_<slug>.glb` in the asset cache),
   otherwise a remote Tripo text-to-model call when `TRIPO_API_KEY` is set; any failure is omitted.
+  Status checks and the download are retried after temporary errors (HTTP 408, 425, 429, 5xx, dropped
+  connections) within the time limit. The model itself is requested only once, to save credits.
 - `CachedTTSProvider` (`providers/tts.py`): cache first (`tts_<hash>.mp3`, hash of voice + text),
   otherwise an OpenAI-compatible `/audio/speech` call when `TTS_API_KEY` is set.
 - **Cache-only request path:** `POST /scenes` uses `CachedTripoProvider.from_cache()` and
