@@ -103,7 +103,39 @@ class SceneCompilerTest {
         assertEquals((1..8).map { "door_$it" }, doors.map { it.component.anchor })
         // Entrance side on the left, and a gap between each pair as seen from the front (x).
         doors.zipWithNext { a, b -> assertTrue(a.position.x + a.size.x / 2 < b.position.x - b.size.x / 2) }
-        doors.forEach { near(0.2, it.size.x); near(1.2, it.size.z) }
+        // The wide side faces the viewer.
+        doors.forEach { near(1.2, it.size.x); near(0.2, it.size.z) }
+    }
+
+    /** Share of [part] that is behind [front], seen from the front (+z). */
+    private fun hidden(part: PlacedComponent, front: PlacedComponent): Double {
+        if (front.position.z <= part.position.z) return 0.0
+        fun overlap(p: Double, sp: Double, q: Double, sq: Double) =
+            (minOf(p + sp / 2, q + sq / 2) - maxOf(p - sp / 2, q - sq / 2)).coerceAtLeast(0.0)
+        return overlap(part.position.x, part.size.x, front.position.x, front.size.x) *
+            overlap(part.position.y, part.size.y, front.position.y, front.size.y) / (part.size.x * part.size.y)
+    }
+
+    @Test fun noPartOfAnyFixtureIsMostlyHidden() {
+        for (name in listOf(stack, hall, rooms)) {
+            val parts = SceneFit.fit(layout(name)).components
+            for (part in parts) for (front in parts) {
+                assertTrue(hidden(part, front) <= 0.5, "$name: ${part.component.anchor} is behind ${front.component.anchor}")
+            }
+        }
+    }
+
+    @Test fun theLastRoomIsRaisedClearOfTheRoomInFront() {
+        val parts = SceneFit.fit(layout(rooms)).components.associateBy { it.component.anchor }
+        near(0.0, hidden(parts.getValue("room_f"), parts.getValue("room_c")))
+        assertTrue(parts.getValue("room_f").position.y > parts.getValue("room_c").position.y)
+    }
+
+    @Test fun aCorridorWhosePartsWouldTouchIsTurnedAsAWhole() {
+        val fitted = SceneFit.fit((0..5).map { component(listOf(0.0, 0.0, it.toDouble()), listOf(2.0, 1.0, 0.5)) })
+        assertTrue(fitted.quarterTurn)
+        fitted.components.forEach { near(0.5, it.size.x); near(2.0, it.size.z) }
+        fitted.components.zipWithNext { a, b -> assertTrue(a.position.x + a.size.x / 2 < b.position.x - b.size.x / 2) }
     }
 
     @Test fun highlightedDoorsAreRepresented() {
