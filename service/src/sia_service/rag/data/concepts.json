@@ -27,8 +27,8 @@
     {
       "id": "halving_hall.worked_example",
       "template": "halving_hall",
-      "title": "Worked example: find 23 in seven doors",
-      "text": "Sorted values 2, 5, 8, 12, 16, 23, 38. Check the middle, 12. Since 23 is larger, keep the right half 16, 23, 38. Check its middle, 23. Found in two comparisons instead of seven. Lower bound and upper bound binary search find the first and last occurrence of a value."
+      "title": "Worked example: find 23 in eight doors",
+      "text": "Sorted values 2, 5, 8, 12, 16, 23, 38, 56. Check the middle, 12. Since 23 is larger, keep the right half 16, 23, 38, 56. Check its lower middle, 23. Found in two comparisons; a left-to-right scan needs six. Lower bound and upper bound binary search find the first and last occurrence of a value."
     },
     {
       "id": "halving_hall.misconception",

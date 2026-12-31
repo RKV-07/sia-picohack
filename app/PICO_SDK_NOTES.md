@@ -47,18 +47,18 @@ these notes come from public GitHub repositories. Confidence is stated per item.
 | `PicoTheme.typography.titleLarge/bodyMedium`, `Text`, `Button(onClick, enabled, modifier) { }` | `TourScreen.kt` | OFFICIAL (`Button(enabled=, onClick=)` exact form also in community 6.0.0) |
 | `SpatialView(modifier, initial = { content, _ -> }, update = { content, _ -> })`, `content.addEntity` | `TourScreen.kt` | OFFICIAL (inside a **volumetric** container) |
 | `Modifier.requiredDepth(Dp)` | `TourScreen.kt` | OFFICIAL (on `SpatialModelView` in a planar page) |
-| `Entity()`, `components[TransformComponent::class.java]?.setPosition/setScaleVector(Vector3)`, `entity.destroy()` | `TowerScene.kt` | OFFICIAL |
-| `ModelEntity(mesh, material)`, `setName`, `addChild` | `TowerScene.kt` | community |
-| `MeshResource.createCylinder(height, radius)` | `TowerScene.kt` | community (6.3.4) |
-| `UnlitMaterial.create(BlendingMode.OPAQUE)`, `setBaseColor(Color4)`, `Color4(r,g,b,a)`, `.close()` | `TowerScene.kt` | community (6.3.4) |
+| `Entity()`, `components[TransformComponent::class.java]?.setPosition/setScaleVector(Vector3)`, `entity.destroy()` | `CompiledScene.kt` | OFFICIAL |
+| `ModelEntity(mesh, material)`, `setName`, `addChild` | `CompiledScene.kt` | community |
+| `MeshResource.createCylinder(height, radius)` | `CompiledScene.kt` | community (6.3.4) |
+| `UnlitMaterial.create(BlendingMode.OPAQUE)`, `setBaseColor(Color4)`, `Color4(r,g,b,a)`, `.close()` | `CompiledScene.kt` | community (6.3.4) |
 | manifest meta-data `pico.spatial.windowcontainer.*` | `AndroidManifest.xml` | OFFICIAL / HelloPico (documented values) |
 
 **Deliberately not used:** `MeshResource.createBox` (seen only on SDK 6.0.0, not in any 6.3.4 code, so the tower uses cylinders); any tap/pinch gesture API (the official samples only show `detectSpatialDragGesture` / `detectSpatialScaleGesture`). Navigation uses SpatialUI **buttons**; the HelloPico README documents that controller ray or **hand pinch** presses SpatialUI buttons, so pinch works through the button, not through a custom gesture API.
 
 ## Risks to check first, in the emulator (not verified)
 
-1. **`SpatialView` inside a planar `DefaultWindowContainer`.** The official 3D examples place `SpatialView` in a volumetric container; `ItemModelCard` (planar) uses `SpatialModelView`. If the tower does not appear, switch `Main.kt` to the official volumetric pattern (`WindowContainer(form = Form.Volumetric, defaultSize = WindowContainerSize(w, h, depth), …)` with `Modifier.windowConstraints(width, height, depth)`).
-2. **Content-space scale.** `TowerScene.WORLD_SCALE` (0.25) and `CENTER_Y` are guesses. Tune until the 2.05 m tower fits the view.
+1. **`SpatialView` inside a planar `DefaultWindowContainer`.** The official 3D examples place `SpatialView` in a volumetric container; `ItemModelCard` (planar) uses `SpatialModelView`. If the scene does not appear, switch `Main.kt` to the official volumetric pattern (`WindowContainer(form = Form.Volumetric, defaultSize = WindowContainerSize(w, h, depth), …)` with `Modifier.windowConstraints(width, height, depth)`).
+2. **Content-space scale.** `SceneFit.MAX_SCALE` (0.25) and `SceneFit.DEFAULT_VIEW` (0.56) are guesses. Tune until each scene fits the view; the 17 m Halving Hall is the one most likely to look too small.
 3. **Cylinder axis.** Assumed y-up, matching the manifest's y-up layout. If the discs lie on their side, rotate each entity.
 4. **No launcher icon / backup rules** in the manifest (the templates include them; they are not required to build, but the PICO launcher may show a default icon).
 5. `Button`'s `modifier` parameter and `semantics { contentDescription }` follow the official `ItemModelCard` usage.

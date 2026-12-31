@@ -18,7 +18,7 @@ explanation, not decoration.
 | Concept | Place | What you see |
 |---|---|---|
 | Recursion | **Stack Tower** | Each call adds a floor. Reach the base case on the roof, then ride the return values back down. |
-| Binary search | **Halving Hall** | A corridor of sorted doors. Each comparison darkens the half you can ignore. |
+| Binary search | **Halving Hall** | A corridor of sorted doors. Each comparison eliminates about half of the remaining search range. |
 | Hash table | **Locker Wall** | A key hashes to a locker number. A collision hangs on a chain under the same door. |
 | BFS | **Room Network** | Rooms light up ring by ring from where you stand. |
 

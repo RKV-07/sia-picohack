@@ -73,8 +73,8 @@ class SceneCompilerTest {
         val b = SceneBounds.of(layout(hall))!!
         near(-1.0, b.min.x); near(1.0, b.max.x)
         near(-0.05, b.min.y); near(2.2, b.max.y)
-        near(-0.5, b.min.z); near(14.1, b.max.z) // last door at z = 14 is 0.2 deep
-        near(0.0, b.center.x); near(1.075, b.center.y); near(6.8, b.center.z)
+        near(-0.5, b.min.z); near(16.1, b.max.z) // last door at z = 16 is 0.2 deep
+        near(0.0, b.center.x); near(1.075, b.center.y); near(7.8, b.center.z)
     }
 
     @Test fun stackTowerKeepsItsPreviousScaleAndOrientation() {
@@ -100,7 +100,7 @@ class SceneCompilerTest {
         val fitted = SceneFit.fit(layout(hall))
         assertTrue(fitted.quarterTurn)
         val doors = fitted.components.filter { it.component.kind == "door" }
-        assertEquals((1..7).map { "door_$it" }, doors.map { it.component.anchor })
+        assertEquals((1..8).map { "door_$it" }, doors.map { it.component.anchor })
         // Entrance side on the left, and a gap between each pair as seen from the front (x).
         doors.zipWithNext { a, b -> assertTrue(a.position.x + a.size.x / 2 < b.position.x - b.size.x / 2) }
         doors.forEach { near(0.2, it.size.x); near(1.2, it.size.z) }
@@ -150,6 +150,13 @@ class SceneCompilerTest {
         for (name in listOf(hall, "$hall.json")) {
             assertEquals("halving_hall", assertIs<SceneBundle.Result.Loaded>(SceneBundle.load(read, name)).manifest.id)
         }
+    }
+
+    @Test fun everyFixtureInTheRepositoryLoads() {
+        // Gradle runs tests in app/core, so this is the repository's fixtures/ directory.
+        val names = SceneBundle.list { java.io.File("../../fixtures").list()?.toList().orEmpty() }
+        assertTrue(names.size >= 3, "found only $names")
+        names.forEach { loaded(it) }
     }
 
     @Test fun missingAndUnsafeNamesGiveMeaningfulErrors() {

@@ -2,8 +2,8 @@
   "id": "halving_hall",
   "name": "Halving Hall",
   "dsl_version": "0",
-  "metaphor": "A corridor of sorted doors; every comparison dims the half you no longer need.",
-  "anchors": ["entrance", "door_1", "door_2", "door_3", "door_4", "door_5", "door_6", "door_7"],
+  "metaphor": "A corridor of sorted doors; every comparison eliminates about half of the remaining search range.",
+  "anchors": ["entrance", "door_1", "door_2", "door_3", "door_4", "door_5", "door_6", "door_7", "door_8"],
   "required_anchors": ["entrance"],
   "tour_paths": ["walk_halving"],
   "max_stations": 6,
@@ -15,7 +15,8 @@
     "door_4":   { "order": 5, "kind": "door",  "position": [0.0, 1.1, 8.0], "size": [1.2, 2.2, 0.2] },
     "door_5":   { "order": 6, "kind": "door",  "position": [0.0, 1.1, 10.0], "size": [1.2, 2.2, 0.2] },
     "door_6":   { "order": 7, "kind": "door",  "position": [0.0, 1.1, 12.0], "size": [1.2, 2.2, 0.2] },
-    "door_7":   { "order": 8, "kind": "door",  "position": [0.0, 1.1, 14.0], "size": [1.2, 2.2, 0.2] }
+    "door_7":   { "order": 8, "kind": "door",  "position": [0.0, 1.1, 14.0], "size": [1.2, 2.2, 0.2] },
+    "door_8":   { "order": 9, "kind": "door",  "position": [0.0, 1.1, 16.0], "size": [1.2, 2.2, 0.2] }
   },
   "tour_path_definitions": {
     "walk_halving": {
