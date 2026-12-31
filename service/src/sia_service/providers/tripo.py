@@ -6,13 +6,16 @@ primitive placeholder. A cache hit needs no API key (offline showcase).
 from __future__ import annotations
 
 import json
+import logging
 import os
 import time
 import urllib.error
 import urllib.request
 from typing import Any, Protocol, runtime_checkable
 
-from ..cache import DiskCache, asset_url, tripo_filename
+from ..cache import DiskCache, asset_url, failure_reason, tripo_filename
+
+log = logging.getLogger("sia_service")
 
 DEFAULT_TRIPO_BASE_URL = "https://api.tripo3d.ai/v2/openapi"
 
@@ -46,7 +49,7 @@ class TripoRemote:
         timeout: float = 120,
         poll_interval: float = 5.0,
     ):
-        self.api_key = api_key or os.environ.get("TRIPO_API_KEY", "")
+        self.api_key = (api_key or os.environ.get("TRIPO_API_KEY", "")).strip()
         self.base_url = (base_url or os.environ.get("TRIPO_BASE_URL", DEFAULT_TRIPO_BASE_URL)).rstrip("/")
         self.timeout = timeout
         self.poll_interval = poll_interval
@@ -101,7 +104,7 @@ class CachedTripoProvider:
     def __init__(self, cache: DiskCache | None = None, remote: TripoRemote | None | object = _AUTO):
         self.cache = cache or DiskCache()
         if remote is _AUTO:
-            remote = TripoRemote() if os.environ.get("TRIPO_API_KEY") else None
+            remote = TripoRemote() if os.environ.get("TRIPO_API_KEY", "").strip() else None
         self.remote = remote
 
     @classmethod
@@ -127,8 +130,11 @@ class CachedTripoProvider:
                 data = self.remote.generate(slug)
                 if data:
                     self.cache.put(filename, data)
-            except Exception:  # noqa: BLE001 - props are decoration; fall back to a primitive
+            except Exception as exc:  # noqa: BLE001 - props are decoration; fall back to a primitive
+                log.warning("no prop for %s: %s", slug, failure_reason(exc))
                 continue
             if data:
                 resolved[slug] = asset_url(filename)
+            else:
+                log.warning("no prop for %s: empty reply", slug)
         return resolved

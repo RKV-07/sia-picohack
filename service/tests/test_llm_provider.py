@@ -34,7 +34,7 @@ def test_provider_schema_is_strict_and_self_contained():
     assert "$schema" not in dumped and "$id" not in dumped
     assert out["additionalProperties"] is False
     assert set(out["required"]) == {"dsl_version", "template", "concept", "stations", "tour"}
-    assert out["properties"]["dsl_version"] == {"enum": ["0"]}
+    assert out["properties"]["dsl_version"] == {"type": "string", "enum": ["0"]}
     station = out["properties"]["stations"]["items"]
     assert set(station["required"]) == {"anchor", "label", "say", "prop"}
     assert station["properties"]["prop"]["type"] == ["string", "null"]
@@ -49,7 +49,7 @@ def test_provider_schema_keeps_structure():
     assert "enum" in out["properties"]["template"]
     tour = out["properties"]["tour"]
     assert tour["required"] == ["seconds", "path"]
-    assert tour["properties"]["seconds"] == {"enum": [30]}
+    assert tour["properties"]["seconds"] == {"type": "integer", "enum": [30]}
 
 
 def test_strip_nulls_drops_optional_fields_and_keeps_the_rest():

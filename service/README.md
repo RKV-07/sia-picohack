@@ -9,8 +9,9 @@ share one contract offline.
   `../fixtures/*.json`. There is no second copy of the scene in Python.
 - Paths are resolved from the package location, so it works from any working directory.
   Set `SIA_REPO_ROOT` to override.
-- The fixture is validated (schema + template manifest) on every request; a broken fixture
-  returns HTTP 500 `{"error": "scene_unavailable", ...}` instead of a broken scene.
+- The fixture is validated (schema + template manifest) on every request. A broken fixture is
+  skipped; only when no curated scene is left does it return HTTP 500
+  `{"error": "scene_unavailable", ...}`.
 
 ## Templates
 
@@ -29,7 +30,7 @@ fall back to the default).
 
 `fallback.pick_fallback(template_id, prompt)` is the Stage 3 safety net: it returns a validated
 curated scene, preferring the routed template's fixture, then the nearest fixture to the prompt,
-then the default showcase. `fallback.similarity()` is deterministic token overlap today and can be
+then the default showcase, then any other curated scene. `fallback.similarity()` is deterministic token overlap today and can be
 swapped for embeddings later.
 
 ## Pipeline (Issue #4)

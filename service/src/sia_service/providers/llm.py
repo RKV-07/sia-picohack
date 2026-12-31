@@ -6,6 +6,7 @@ import http.client
 import json
 import logging
 import os
+import threading
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -44,6 +45,7 @@ _UNSUPPORTED = frozenset(
     }
 )
 _COMBINATORS = ("anyOf", "oneOf", "allOf")
+_JSON_TYPES = {str: "string", bool: "boolean", int: "integer", float: "number", type(None): "null"}
 
 
 class LLMError(RuntimeError):
@@ -111,6 +113,9 @@ def _strictify(node: Any) -> Any:
     if "const" in node:
         node["enum"] = [node["const"]]
         node.pop("const")
+    if node.get("enum") and "type" not in node:
+        types = sorted({_JSON_TYPES[type(value)] for value in node["enum"]})
+        node["type"] = types[0] if len(types) == 1 else types
     if isinstance(node.get("properties"), dict):
         props = {k: _strictify(v) for k, v in node["properties"].items()}
         required = set(node.get("required", []))
@@ -133,7 +138,7 @@ def provider_schema(schema: dict[str, Any]) -> dict[str, Any]:
 
     - inlines ``$ref`` / ``$defs`` so providers never see references
     - drops keywords strict mode rejects (``pattern``, ``minLength``, ``$schema``, ...)
-    - converts ``const`` to a one-value ``enum``
+    - converts ``const`` to a one-value ``enum`` and gives every ``enum`` a ``type``
     - makes every object property required and marks optional properties nullable
     """
     defs = schema.get("$defs", {}) if isinstance(schema, dict) else {}
@@ -203,6 +208,39 @@ def load_env() -> None:
     _load_dotenv(Path.cwd() / ".env")
 
 
+def _within(seconds: float, call: Callable[[], Any]) -> Any:
+    """Run ``call`` with a limit on its total time; a socket timeout only limits each read."""
+    outcome: dict[str, Any] = {}
+
+    def run() -> None:
+        try:
+            outcome["value"] = call()
+        except Exception as exc:  # noqa: BLE001 - raised again in the calling thread
+            outcome["error"] = exc
+
+    worker = threading.Thread(target=run, name="sia-llm", daemon=True)
+    worker.start()
+    worker.join(seconds)
+    if worker.is_alive():
+        raise TimeoutError(f"no complete reply within {seconds:.1f} s")
+    if "error" in outcome:
+        raise outcome["error"]
+    return outcome["value"]
+
+
+def _open_json(request: urllib.request.Request, timeout: float) -> Any:
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        detail = ""
+        try:
+            detail = exc.read().decode("utf-8", "replace")[:800]
+        except Exception:  # noqa: BLE001 - best-effort error detail
+            pass
+        raise LLMError(f"LLM HTTP {exc.code}: {detail or exc.reason}") from exc
+
+
 class HttpLLMProvider:
     """OpenAI-compatible chat-completions client with JSON-schema response format.
 
@@ -268,32 +306,25 @@ class HttpLLMProvider:
                 },
                 method="POST",
             )
-            with urllib.request.urlopen(request, timeout=effective_timeout) as response:
-                body = json.loads(response.read().decode("utf-8"))
-        except urllib.error.HTTPError as exc:
-            detail = ""
-            try:
-                detail = exc.read().decode("utf-8", "replace")[:800]
-            except Exception:  # noqa: BLE001 - best-effort error detail
-                pass
-            raise LLMError(f"LLM HTTP {exc.code}: {detail or exc.reason}") from exc
+            body = _within(effective_timeout, lambda: _open_json(request, effective_timeout))
         except (
             http.client.HTTPException,
             urllib.error.URLError,
             TimeoutError,
             OSError,
+            RecursionError,
             ValueError,
         ) as exc:
             raise LLMError(f"LLM request failed: {exc}") from exc
 
         try:
             content = body["choices"][0]["message"]["content"]
-            result = json.loads(content) if isinstance(content, str) else content
-        except (KeyError, IndexError, TypeError, ValueError) as exc:
+            result = strip_nulls(json.loads(content) if isinstance(content, str) else content)
+        except (KeyError, IndexError, RecursionError, TypeError, ValueError) as exc:
             raise LLMError(f"LLM returned an unexpected body: {exc}") from exc
         if not isinstance(result, dict):
             raise LLMError("LLM response was not a JSON object")
-        return strip_nulls(result)
+        return result
 
 
 ResponseFn = Callable[[str, str, dict[str, Any]], dict[str, Any]]
