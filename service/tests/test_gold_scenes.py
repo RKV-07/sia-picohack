@@ -9,10 +9,11 @@ def _numbers(text):
     return [int(n) for n in re.findall(r"\d+", text)]
 
 
-def test_binary_search_scene_visits_the_right_doors(fixtures):
+def test_binary_search_scene_visits_the_right_doors(fixtures, manifests):
     entrance, *visits, _summary = fixtures["halving_hall"]["stations"]
     *doors, target = _numbers(entrance["say"])
-    assert doors == sorted(doors) and len(doors) == 7
+    door_count = sum(a.startswith("door_") for a in manifests["halving_hall"]["anchors"])
+    assert doors == sorted(doors) and len(doors) == door_count
     low, high, expected = 0, len(doors) - 1, []
     while low <= high:
         middle = (low + high) // 2
