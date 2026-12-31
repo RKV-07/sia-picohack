@@ -84,17 +84,17 @@ class EdgeCaseTest {
 
     // --- asset bundle ------------------------------------------------------------------------------
     @Test fun bundleLoadsFixtureAndManifestThroughReader() {
-        val r = SceneBundle.load({ res(it) })
+        val r = SceneBundle.load({ res(it) }, "stack_tower.recursion_fact4")
         val loaded = assertIs<SceneBundle.Result.Loaded>(r)
         assertEquals(4, loaded.scene.stations.size)
         assertEquals("stack_tower", loaded.manifest.id)
     }
 
     @Test fun bundleReportsMissingAndCorruptAssetsInsteadOfThrowing() {
-        assertIs<SceneBundle.Result.Failed>(SceneBundle.load({ throw FileNotFoundException(it) }))
-        assertIs<SceneBundle.Result.Failed>(SceneBundle.load({ "not json" }))
+        assertIs<SceneBundle.Result.Failed>(SceneBundle.load({ throw FileNotFoundException(it) }, "stack_tower.recursion_fact4"))
+        assertIs<SceneBundle.Result.Failed>(SceneBundle.load({ "not json" }, "stack_tower.recursion_fact4"))
         assertIs<SceneBundle.Result.Failed>(
-            SceneBundle.load({ if (it.endsWith(".manifest.json")) throw FileNotFoundException(it) else res(it) })
+            SceneBundle.load({ if (it.endsWith(".manifest.json")) throw FileNotFoundException(it) else res(it) }, "stack_tower.recursion_fact4")
         )
     }
 
