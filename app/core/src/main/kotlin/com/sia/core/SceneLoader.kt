@@ -14,8 +14,9 @@ object SceneLoader {
     private val strict = Json { ignoreUnknownKeys = false }
     private val lenient = Json { ignoreUnknownKeys = true }
 
-    // (?U) = Unicode whitespace, matching the schema's regex semantics (e.g. no-break space splits words).
-    private val whitespace = Regex("(?U)\\s+")
+    // Unicode whitespace, matching the schema's regex semantics (e.g. no-break space splits words).
+    // Spelled out because Android's regex engine rejects the JVM-only (?U) flag and crashes the app.
+    internal val whitespace = Regex("[\\s\\u0085\\p{Z}]+")
     private val anchorPattern = Regex("^[a-z][a-z0-9_]*$")
     private val propPattern = Regex("^(tripo|lib):[A-Za-z0-9_-]+$")
     private val sources = setOf("generated", "repaired", "fallback")
