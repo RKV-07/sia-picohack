@@ -5,7 +5,7 @@ Client for stages 5–8 of the pipeline. Gradle multi-project:
 | Module | What | Status |
 |---|---|---|
 | `:core` | Plain-JVM logic: DSL models, strict parser + validation, `StationNavigator`, `SceneLayout`, `SceneFit`, `SceneBundle` | Unit tests pass in CI |
-| `:pico` | The PICO app: Spatial SDK + SpatialUI in `PicoTheme`, generic primitive scene, scene picker, caption panel, Next/Back/Restart buttons | **Compiles in CI, not yet run in the emulator** |
+| `:pico` | The PICO app: Spatial SDK + SpatialUI in `PicoTheme`, generic primitive scene, scene picker, caption panel, Next/Back/Restart buttons | **Runs in the PICO Emulator** with all three bundled scenes (2027-01-01) |
 
 Spatial SDK **6.3.4**, Gradle 8.13, AGP 8.13.2, Kotlin 2.1.20, JDK 21: all taken from real PICO sample projects.
 See **[PICO_SDK_NOTES.md](PICO_SDK_NOTES.md)** for versions, sources, emulator/Linux findings and the
@@ -48,6 +48,23 @@ Set up Android Studio, the PICO Emulator and `pico-cli` per the
 
 ## What was actually verified
 
+### Emulator run (issues #9 and #12), 2027-01-01
+
+Run by @AbhiGurjar0. Host: **MacBook Air, Apple M2, 16 GB, macOS 27**. Emulator version: **PICO Emulator 6.3.1**.
+App: the CI debug APK from pull request #37.
+
+| Verification task | Actual result | Notes |
+|---|---|---|
+| Install and launch | ✅ works | The first build crashed on launch; fixed in #35 |
+| Stack Tower, Halving Hall and Room Network | ✅ all three open and can be stepped to the last station | Screenshots are on #9 and #12 |
+| Back / Next / Restart / All scenes | ✅ work | |
+| Layout | ✅ no shape covers the text or buttons | Scene size fixed in #37 |
+| Prompt with the service stopped | ✅ shows an error with Retry and New prompt | |
+| Prompt with the service running | ⛔ NOT VERIFIED | Offline showcase only so far |
+| Narration audio and props | ⛔ NOT BUILT in the app | |
+
+### First build (issue #9), 2026-12-25
+
 W2.1 (issue #9). Local checks: 2026-12-22, **Ubuntu 24.04 x86_64** sandbox (no `/dev/kvm`, no Android
 SDK). Gradle checks: 2026-12-25, GitHub Actions `ubuntu-latest`, JDK 21. Emulator version: **none, no PICO Emulator was available**.
 
@@ -59,10 +76,7 @@ SDK). Gradle checks: 2026-12-25, GitHub Actions `ubuntu-latest`, JDK 21. Emulato
 | `./gradlew :core:test :pico:assembleDebug` | ✅ passes in CI | |
 | `:pico` compile, `pico-debug.apk` | ✅ compiles; the APK is uploaded as the `pico-debug-apk` artifact | |
 | `:pico:testDebugUnitTest` (`TourStateTest`) | Runs in CI on every PR | |
-| Emulator install, launch, Stack Tower stations 1–4, screenshot | ⛔ NOT VERIFIED | No emulator, no `adb`, no `pico-cli`; no tuning applied |
-
-Compiling does not show that the scene looks right: treat `:pico` as **unverified at runtime** until the
-emulator run. It may need the tuning items in `PICO_SDK_NOTES.md` (scale, planar vs volumetric).
+| Emulator install, launch, Stack Tower stations 1–4, screenshot | Done later | See the emulator run above |
 
 ### W2 integration check (issue #12), 2026-12-30
 
@@ -75,10 +89,7 @@ Host: **Ubuntu 24.04 x86_64** sandbox. Emulator version: **none**.
 | Template ids in `pico/src/main` (`grep`) | ✅ no matches | |
 | `./gradlew :core:test :pico:assembleDebug` locally | ⛔ NOT RUN | Maven Central, Google Maven, Gradle and PICO repositories unreachable, no Android SDK. CI runs it on the pull request |
 | `:core` compiled and tested **outside Gradle** | ✅ 45/45 pass | Kotlin 2.1.20, serialization 1.7.3 built from source, JUnit console 1.9.1. Not a Gradle pass |
-| Emulator install, three scenes, Back / Next / Restart, screenshots | ⛔ NOT VERIFIED | No emulator, no `adb`, no `/dev/kvm` |
-
-To finish #9 and #12 on a machine with the PICO Emulator: install the APK, open the offline showcase,
-step through each of the three scenes, try Back, Next and Restart, and attach a screenshot of each.
+| Emulator install, three scenes, Back / Next / Restart, screenshots | Done later | See the emulator run above |
 
 ## Layout
 
