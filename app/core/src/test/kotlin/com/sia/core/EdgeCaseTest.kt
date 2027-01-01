@@ -1,5 +1,6 @@
 package com.sia.core
 
+import java.io.File
 import java.io.FileNotFoundException
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -33,6 +34,27 @@ class EdgeCaseTest {
         rejects(withStation(0) { it.copy(say = List(26) { "w" }.joinToString("\u00A0")) }) // no-break space
         rejects(withStation(0) { it.copy(say = "  ") })
         rejects(withStation(0) { it.copy(say = "use `code`") })
+    }
+
+    @Test fun whitespaceMatchesTheJvmUnicodeDefinition() {
+        // The app must not use (?U) itself (Android rejects it), but the JVM can check the spelled-out set.
+        val expected = Regex("(?U)\\s")
+        (Char.MIN_VALUE..Char.MAX_VALUE).forEach { c ->
+            assertEquals(expected.matches(c.toString()), SceneLoader.whitespace.matches(c.toString()), "U+%04X".format(c.code))
+        }
+    }
+
+    @Test fun mainSourcesAvoidRegexFlagsAndroidRejects() {
+        // JVM tests cannot run Android's regex engine, so look for the unsupported flag in the source.
+        val banned = Regex("""\(\?[a-zA-Z]*U[a-zA-Z]*[):-]|UNICODE_CHARACTER_CLASS""")
+        val files = listOf("src/main", "../pico/src/main").flatMap { dir ->
+            File(dir).walkTopDown().filter { it.extension == "kt" }.toList()
+        }
+        assertTrue(files.any { it.name == "SceneLoader.kt" } && files.any { it.name == "TourScreen.kt" }, "sources not found")
+        val bad = files.flatMap { f ->
+            f.readLines().filter { !it.trim().startsWith("//") && banned.containsMatchIn(it) }.map { "${f.name}: $it" }
+        }
+        assertEquals(emptyList(), bad)
     }
 
     @Test fun propPrefixIsEnforced() {
