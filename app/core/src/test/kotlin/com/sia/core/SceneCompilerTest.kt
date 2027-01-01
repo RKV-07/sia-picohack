@@ -39,6 +39,12 @@ class SceneCompilerTest {
         }
     }
 
+    @Test fun viewLeavesTheCaptionPanelFree() {
+        val dpPerUnit = 840 / 0.56 // measured in the emulator, see SceneFit.DEFAULT_VIEW
+        assertTrue(SceneFit.DEFAULT_VIEW.width * dpPerUnit <= 1080 - 2 * 32 - 32 - 440)
+        assertTrue(SceneFit.DEFAULT_VIEW.height * dpPerUnit <= 640 - 2 * 32)
+    }
+
     @Test fun manifestWithANonTowerShapeCompiles() {
         val manifest = SceneLoader.parseManifest(
             """{"id":"bridge","anchors":["left","right"],"required_anchors":["left"],"tour_paths":["walk"],
@@ -49,7 +55,7 @@ class SceneCompilerTest {
         val scene = Scene("0", "bridge", "Bridge", listOf(Station("left", "l", "s")), Tour(30, "walk"))
         val fitted = SceneFit.fit(SceneLayout.build(SceneLoader.check(scene, manifest), manifest))
         assertEquals(listOf(-3.0, 3.0), fitted.components.map { it.position.x })
-        near(0.56 / 7.0, fitted.scale)
+        near(SceneFit.DEFAULT_VIEW.width / 7.0, fitted.scale)
     }
 
     // --- primitives ------------------------------------------------------------------------------
@@ -77,10 +83,10 @@ class SceneCompilerTest {
         near(0.0, b.center.x); near(1.075, b.center.y); near(7.8, b.center.z)
     }
 
-    @Test fun stackTowerKeepsItsPreviousScaleAndOrientation() {
+    @Test fun stackTowerFillsTheViewHeightAndKeepsItsOrientation() {
         val components = layout(stack)
         val fitted = SceneFit.fit(components)
-        near(0.25, fitted.scale)
+        near(SceneFit.DEFAULT_VIEW.height / SceneBounds.of(components)!!.size.y, fitted.scale)
         assertEquals(false, fitted.quarterTurn)
         fitted.components.forEach { p ->
             near(p.component.position[1] - 0.9375, p.position.y)
@@ -158,7 +164,7 @@ class SceneCompilerTest {
         )
         assertTrue(SceneFit.fit(invalid).components.isEmpty())
         near(SceneFit.MAX_SCALE, SceneFit.scaleFor(Vec3(0.0, 0.0, 0.0)))
-        near(0.056, SceneFit.scaleFor(Vec3(0.0, 10.0, 0.0)))
+        near(SceneFit.DEFAULT_VIEW.height / 10.0, SceneFit.scaleFor(Vec3(0.0, 10.0, 0.0)))
         val valid = component(listOf(5.0, 5.0, 5.0), listOf(1.0, 1.0, 1.0))
         assertEquals(Vec3(0.0, 0.0, 0.0), SceneFit.fit(invalid + valid).components.single().position)
     }

@@ -58,7 +58,7 @@ these notes come from public GitHub repositories. Confidence is stated per item.
 ## Risks to check first, in the emulator (not verified)
 
 1. **`SpatialView` inside a planar `DefaultWindowContainer`.** The official 3D examples place `SpatialView` in a volumetric container; `ItemModelCard` (planar) uses `SpatialModelView`. If the scene does not appear, switch `Main.kt` to the official volumetric pattern (`WindowContainer(form = Form.Volumetric, defaultSize = WindowContainerSize(w, h, depth), …)` with `Modifier.windowConstraints(width, height, depth)`).
-2. **Content-space scale.** `SceneFit.MAX_SCALE` (0.25) and `SceneFit.DEFAULT_VIEW` (0.56) are guesses. Tune until each scene fits the view; the 17 m Halving Hall is the one most likely to look too small.
+2. **Content-space scale.** In PICO Emulator 6.3.1, 0.56 units were drawn about 840 dp wide, which covered the caption text. `SceneFit.DEFAULT_VIEW` is now 0.32 × 0.36 × 0.32; this size still needs an emulator check.
 3. **Cylinder axis.** Assumed y-up, matching the manifest's y-up layout. If the discs lie on their side, rotate each entity.
 4. **No launcher icon / backup rules** in the manifest (the templates include them; they are not required to build, but the PICO launcher may show a default icon).
 5. `Button`'s `modifier` parameter and `semantics { contentDescription }` follow the official `ItemModelCard` usage.

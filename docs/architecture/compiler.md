@@ -40,13 +40,14 @@ Every anchor produces one component. An anchor that a station names is drawn as 
    where `room_f` stands behind `room_c`.
 3. The bounds are the minimum and maximum of `position ± size / 2` over all placed parts, on x, y and
    z. Their centre moves to the origin.
-4. One uniform scale fits the scene into a view box of 0.56 × 0.56 × 0.56 content units, capped at
-   0.25. Stack Tower gets exactly 0.25.
+4. One uniform scale fits the scene into a view box of 0.32 × 0.36 × 0.32 content units, capped at
+   0.25.
 
 Empty input gives an empty scene. Components with a wrong number of values, non-finite numbers or a
 non-positive size are skipped. A flat axis is ignored when the scale is chosen.
 
-The view box is calibrated on the earlier Stack Tower scale. It has **not** been checked in the emulator.
+The view box is measured from PICO Emulator screenshots, so that a scene stays left of the caption text.
+The new size itself has **not** been checked in the emulator yet.
 
 ## Anchor kind to primitive
 

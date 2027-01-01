@@ -37,11 +37,12 @@ data class FittedScene(val scale: Double, val quarterTurn: Boolean, val componen
 
 object SceneFit {
     /**
-     * Content units inside SpatialView are undocumented, so these are calibrated on the W2.1 values
-     * and NOT verified on a device: a scene never gets bigger than the previous fixed scale.
+     * Content units inside SpatialView are undocumented. The view is measured from screenshots of the
+     * PICO Emulator 6.3.1: 0.56 units were drawn about 840 dp wide, but the space left of the caption
+     * text is 544 dp wide and 576 dp high. Change it if the panel sizes in TourScreen change.
      */
     const val MAX_SCALE = 0.25
-    val DEFAULT_VIEW = ViewBox(0.56, 0.56, 0.56)
+    val DEFAULT_VIEW = ViewBox(0.32, 0.36, 0.32)
 
     /** A scene this many times deeper than wide would hide its parts behind each other. */
     private const val CORRIDOR_RATIO = 2.0
