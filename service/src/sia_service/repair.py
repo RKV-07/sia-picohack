@@ -1,9 +1,10 @@
-"""One repair retry: send the original output plus structured validation errors back to the LLM."""
+"""Retry once with the template brief, original output and structured validation errors."""
 from __future__ import annotations
 
 import json
 from typing import Any
 
+from .planner import _template_brief
 from .providers.llm import LLMError, LLMProvider
 from .validation import ValidationError, load_schema
 
@@ -20,7 +21,7 @@ def build_repair_prompt(
     error_lines = "\n".join(f"- [{e.code}] {e.path}: {e.message}" for e in errors)
     return (
         f"User prompt: {prompt}\n"
-        f"Template: {template}\n\n"
+        f"Template:\n{_template_brief(template)}\n\n"
         f"Original output:\n{json.dumps(original, ensure_ascii=False)}\n\n"
         f"Validation errors to fix:\n{error_lines}\n\n"
         "Return the corrected scene JSON."
