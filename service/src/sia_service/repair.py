@@ -4,14 +4,16 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from .planner import _template_brief
+from .planner import SCENE_RULES, _template_brief
 from .providers.llm import LLMError, LLMProvider
 from .validation import ValidationError, load_schema
 
 REPAIR_SYSTEM = (
     "You fix a 3D explainer scene so it passes validation. Return the corrected JSON object only, "
     "same schema, no commentary. Fix every listed error and keep the concept and narration "
-    "faithful to the original prompt."
+    "faithful to the original prompt. The error list can be incomplete, so check the whole scene "
+    f"against the rules too. {SCENE_RULES} "
+    "prop is optional: keep valid props, remove invalid ones and do not add new ones."
 )
 
 
