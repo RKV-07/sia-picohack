@@ -34,6 +34,8 @@ these notes come from public GitHub repositories. Confidence is stated per item.
 - **Linux support: NOT confirmed.** No source I could read states supported host OSes. Every concrete `pico-cli` environment seen was macOS (`.../jdk-21.0.13.1+2/Contents/Home`), and Gradle also works on Windows (`gradlew.bat`). The authority is the official setup guide:
   `https://developer.picoxr.com/document/spatial-sdk/set-up-development-environment/`.
   Until someone reads it, treat a **macOS machine with Android Studio** as the known-good fallback.
+- **Known to work (2027-01-01):** MacBook Air M2, 16 GB, macOS 27, PICO Emulator 6.3.1, set up with `pico-cli`. If `pico-cli emulator doctor` keeps reporting that `PICO_HOME` is not configured, create `~/Library/PICO/sdk` and export `PICO_HOME` with that path.
+- CI signs every debug APK with a new key, so run `adb uninstall com.sia.stepinside` before installing a newer one.
 - The app is arm64-only (`abiFilters`), as in the templates. Whether the PICO Emulator image runs on an x86-64 Linux host is unknown.
 
 ## API evidence for the code in `pico/`
@@ -55,11 +57,11 @@ these notes come from public GitHub repositories. Confidence is stated per item.
 
 **Deliberately not used:** `MeshResource.createBox` (seen only on SDK 6.0.0, not in any 6.3.4 code, so the tower uses cylinders); any tap/pinch gesture API (the official samples only show `detectSpatialDragGesture` / `detectSpatialScaleGesture`). Navigation uses SpatialUI **buttons**; the HelloPico README documents that controller ray or **hand pinch** presses SpatialUI buttons, so pinch works through the button, not through a custom gesture API.
 
-## Risks to check first, in the emulator (not verified)
+## Runtime risks, checked in PICO Emulator 6.3.1 (2027-01-01)
 
-1. **`SpatialView` inside a planar `DefaultWindowContainer`.** The official 3D examples place `SpatialView` in a volumetric container; `ItemModelCard` (planar) uses `SpatialModelView`. If the scene does not appear, switch `Main.kt` to the official volumetric pattern (`WindowContainer(form = Form.Volumetric, defaultSize = WindowContainerSize(w, h, depth), …)` with `Modifier.windowConstraints(width, height, depth)`).
-2. **Content-space scale.** In PICO Emulator 6.3.1, 0.56 units were drawn about 840 dp wide, which covered the caption text. `SceneFit.DEFAULT_VIEW` is now 0.32 × 0.36 × 0.32; this size still needs an emulator check.
-3. **Cylinder axis.** Assumed y-up, matching the manifest's y-up layout. If the discs lie on their side, rotate each entity.
+1. **`SpatialView` inside a planar `DefaultWindowContainer`.** Works: the scenes appear. The official 3D examples place `SpatialView` in a volumetric container; `ItemModelCard` (planar) uses `SpatialModelView`. If a scene ever does not appear, switch `Main.kt` to the official volumetric pattern (`WindowContainer(form = Form.Volumetric, defaultSize = WindowContainerSize(w, h, depth), …)` with `Modifier.windowConstraints(width, height, depth)`).
+2. **Content-space scale.** In PICO Emulator 6.3.1, 0.56 units were drawn about 840 dp wide, which covered the caption text. `SceneFit.DEFAULT_VIEW` is now 0.32 × 0.36 × 0.32; all three scenes fit at this size.
+3. **Cylinder axis.** Confirmed y-up, matching the manifest's y-up layout.
 4. **No launcher icon / backup rules** in the manifest (the templates include them; they are not required to build, but the PICO launcher may show a default icon).
 5. `Button`'s `modifier` parameter and `semantics { contentDescription }` follow the official `ItemModelCard` usage.
 
@@ -73,4 +75,4 @@ Static re-check against the official samples `PICO-Spatial-SDK-Sample-SpatialUI`
 `PICO-Spatial-SDK-Sample-WelcomeSpace` (commit `367d52a`): the app entry calls, `SpatialLaunchActivity`,
 `SpatialView`, `requiredDepth`, `setScaleVector` and the Compose exclusions appear there. `ModelEntity`,
 `MeshResource.createCylinder`, `UnlitMaterial` and `Color4` do **not**, so they rest on community
-code. They compile against 6.3.4, but how they look at runtime is still unchecked.
+code. They compile against 6.3.4, and the emulator run drew them correctly.

@@ -24,7 +24,7 @@ schema/
   templates/<id>.manifest.json       anchors, required anchors, tour paths, max stations, layout
 fixtures/<id>.<name>.json            gold scenes: the single source of truth for Python and Kotlin
 service/                             Python FastAPI service: see service/README.md
-app/                                 Kotlin PICO app (Spatial SDK 6.3.4 + SpatialUI): see app/README.md (builds in CI, not yet run in the emulator)
+app/                                 Kotlin PICO app (Spatial SDK 6.3.4 + SpatialUI): see app/README.md (runs in the PICO Emulator)
 docs/                                documentation site (MkDocs)
 ```
 

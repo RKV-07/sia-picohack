@@ -47,7 +47,7 @@ Empty input gives an empty scene. Components with a wrong number of values, non-
 non-positive size are skipped. A flat axis is ignored when the scale is chosen.
 
 The view box is measured from PICO Emulator screenshots, so that a scene stays left of the caption text.
-The new size itself has **not** been checked in the emulator yet.
+All three scenes were checked at this size in PICO Emulator 6.3.1.
 
 ## Anchor kind to primitive
 
