@@ -61,7 +61,8 @@ Kept small and curated: retrieval quality beats corpus size in one domain.
 - `planner.py`: one schema-constrained call; the user prompt carries the template manifest,
   retrieved concepts, one gold exemplar and cached props.
 - `repair.py` retries once with the original scene, structured validation errors and the planner's
-  template brief (allowed and required anchors, tour paths and the station limit).
+  template brief (allowed and required anchors, tour paths and the station limit). Its system prompt
+  shares the planner's scene rules, because schema errors hide template errors from the error list.
 - `orchestrator.py`: route -> plan -> validate -> (repair x1) -> fallback; `max_steps=8`,
   `timeout=60 s`; logs a `trace_id` and returns `source` = `generated` / `repaired` / `fallback`.
 - `providers/`: `llm.py` (`LLMProvider` interface, `HttpLLMProvider`, `FakeLLM`), `tripo.py` and

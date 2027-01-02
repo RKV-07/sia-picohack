@@ -7,7 +7,7 @@ import pytest
 
 from sia_service import fallback, paths
 from sia_service.orchestrator import generate_scene
-from sia_service.planner import build_user_prompt, plan_scene
+from sia_service.planner import SCENE_RULES, SYSTEM, build_user_prompt, plan_scene
 from sia_service.providers.llm import FakeLLM, LLMError
 from sia_service.repair import build_repair_prompt, repair_scene
 from sia_service.router import OUT_OF_DOMAIN, W2_TEMPLATES, _keyword_route, route
@@ -99,6 +99,32 @@ def test_repair_prompt_includes_template_rules(tid, manifests):
     brief = json.loads(text.partition("Template:")[2].partition("\n\n")[0])
     for field in ("id", "anchors", "required_anchors", "tour_paths", "max_stations"):
         assert brief[field] == manifests[tid][field]
+
+
+def test_planner_and_repair_share_the_scene_rules(fixtures):
+    llm = FakeLLM([copy.deepcopy(fixtures["stack_tower"])])
+    repair_scene("p", "stack_tower", {}, [], llm)
+    for system in (SYSTEM, llm.calls[0]["system"]):
+        assert SCENE_RULES in system
+
+
+@pytest.mark.parametrize("tid", TEMPLATE_IDS)
+def test_repair_gets_the_rules_for_errors_the_validator_did_not_list(tid, fixtures):
+    """Schema errors hide template errors, so the one retry must not rely on the error list alone."""
+    bad = copy.deepcopy(fixtures[tid])
+    bad["stations"][0]["say"] = " ".join(["word"] * 26)
+    bad["stations"][1]["anchor"] = "middle"
+    llm = FakeLLM([{"template": tid}, bad, copy.deepcopy(fixtures[tid])])
+    env, trace = generate_scene("explain this", llm)
+    assert env["source"] == "repaired"
+    assert not any("unknown_anchor" in e for e in trace.errors)  # hidden by the word-count error
+    repair_call = llm.calls[2]
+    assert "every anchor must be one of the template's anchors" in repair_call["system"]
+    assert "say <= 25 words" in repair_call["system"]
+    assert "error list can be incomplete" in repair_call["system"]
+    brief = json.loads(repair_call["user"].partition("Template:\n")[2].partition("\n\n")[0])
+    assert brief["id"] == tid
+    assert "middle" not in brief["anchors"]
 
 
 def test_repair_prompt_lists_structured_errors():

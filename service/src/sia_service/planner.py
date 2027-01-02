@@ -12,14 +12,20 @@ from .providers.llm import LLMError, LLMProvider
 from .rag import get_exemplars, get_template_manifest, list_props, search_concepts
 from .validation import load_schema
 
-SYSTEM = (
-    "You fill the slots of a 3D explainer template. Reply with one JSON object that matches the "
-    "scene DSL exactly: dsl_version, template, concept, stations, tour. "
+# Shared with repair.py, so the one retry follows the same limits as the first attempt.
+SCENE_RULES = (
     "Rules: 1 to max_stations stations in route order; every anchor must be one of the template's "
     "anchors and appear at most once; every required anchor must be present; label <= 40 characters; "
     "say <= 25 words of plain English narration with no markdown or backticks; tour.seconds is 30; "
-    "tour.path must be one of the template's tour paths; prop is optional and must be one of the "
-    "listed cached props. Use only the provided template facts; do not invent anchors."
+    "tour.path must be one of the template's tour paths."
+)
+
+SYSTEM = (
+    "You fill the slots of a 3D explainer template. Reply with one JSON object that matches the "
+    "scene DSL exactly: dsl_version, template, concept, stations, tour. "
+    f"{SCENE_RULES} "
+    "prop is optional and must be one of the listed cached props. "
+    "Use only the provided template facts; do not invent anchors."
 )
 
 
