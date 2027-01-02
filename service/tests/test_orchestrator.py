@@ -1,5 +1,6 @@
 """Router, planner, repair and orchestrator tests (offline, fake providers, no API keys)."""
 import copy
+import json
 import shutil
 
 import pytest
@@ -91,6 +92,14 @@ def test_plan_scene_raises_on_non_dict_response():
 
 
 # --- repair ------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("tid", TEMPLATE_IDS)
+def test_repair_prompt_includes_template_rules(tid, manifests):
+    text = build_repair_prompt("explain this", tid, {}, [])
+    brief = json.loads(text.partition("Template:")[2].partition("\n\n")[0])
+    for field in ("id", "anchors", "required_anchors", "tour_paths", "max_stations"):
+        assert brief[field] == manifests[tid][field]
+
 
 def test_repair_prompt_lists_structured_errors():
     errs = [ValidationError("say_too_many_words", "stations/0/say", "too long")]

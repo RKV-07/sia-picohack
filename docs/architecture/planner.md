@@ -60,7 +60,8 @@ Kept small and curated: retrieval quality beats corpus size in one domain.
   nearest-template fallback when the LLM is absent or fails.
 - `planner.py`: one schema-constrained call; the user prompt carries the template manifest,
   retrieved concepts, one gold exemplar and cached props.
-- `repair.py`: exactly one retry, fed the structured validator errors.
+- `repair.py` retries once with the original scene, structured validation errors and the planner's
+  template brief (allowed and required anchors, tour paths and the station limit).
 - `orchestrator.py`: route -> plan -> validate -> (repair x1) -> fallback; `max_steps=8`,
   `timeout=60 s`; logs a `trace_id` and returns `source` = `generated` / `repaired` / `fallback`.
 - `providers/`: `llm.py` (`LLMProvider` interface, `HttpLLMProvider`, `FakeLLM`), `tripo.py` and
